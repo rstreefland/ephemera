@@ -1,4 +1,4 @@
-import { countPoolCombinations, rollPageSeed, SEED_ID_PATTERN } from "./entropy.ts";
+import { countStaticCombinations, rollPageSeed, SEED_ID_PATTERN } from "./entropy.ts";
 import { renderFallbackPage } from "./fallback.ts";
 import {
   extractHtmlTitle,
@@ -7,12 +7,10 @@ import {
   sanitizeGeneratedHtml,
 } from "./html.ts";
 import { renderFossilViewerPage, renderMuseumPage } from "./museum.ts";
-import { BOOTSTRAP_POOL, getEntropyPool } from "./pool.ts";
 import { buildGenerationMessages, buildUserPrompt, WEBPAGE_SYSTEM_PROMPT } from "./prompt.ts";
 import { renderHostShell } from "./shell.ts";
 import {
   fossilizeById,
-  getCachedPool,
   getFossil,
   getGlobalStats,
   isKvEnabled,
@@ -55,9 +53,10 @@ const BASE_SECURITY_HEADERS: Record<string, string> = {
   "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=()",
 };
 
-const FAVICON_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="#090a0e"/><circle cx="32" cy="32" r="18" fill="none" stroke="#8b6cff" stroke-width="5"/><circle cx="32" cy="32" r="7" fill="#34d399"/></svg>`;
+// Moonlit Paper Theater crescent moon favicon
+const FAVICON_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="#141928"/><path d="M38 12A20 20 0 1 0 52 44A15 15 0 1 1 38 12Z" fill="#e6ad5e"/></svg>`;
 
-// Lightweight best-effort per-isolate rate limiter (pair with Cloudflare Free WAF rule for edge-wide enforcement)
+// Lightweight best-effort per-isolate rate limiter
 const RATE_WINDOW_MS = 60_000;
 const MAX_GENERATE_PER_MIN = 12;
 const MAX_FOSSILIZE_PER_MIN = 6;
@@ -118,15 +117,6 @@ function toSafePublicError(rawMessage: string): string {
   return "Workers AI is temporarily unavailable";
 }
 
-function constantTimeEquals(a: string, b: string): boolean {
-  if (a.length !== b.length) return false;
-  let diff = 0;
-  for (let i = 0; i < a.length; i += 1) {
-    diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
-  }
-  return diff === 0;
-}
-
 /**
  * CSRF protection for state-changing POST endpoints:
  * Ensures browser requests originate from the same origin.
@@ -147,14 +137,9 @@ function getModel(env: Env): string {
   return env.AI_MODEL?.trim() || DEFAULT_MODEL;
 }
 
-function buildAiOptions(
-  seed: PageSeed,
-  incarnationNumber: number,
-  maxTokens: number,
-  stream: boolean,
-): AiRunOptions {
+function buildAiOptions(seed: PageSeed, maxTokens: number, stream: boolean): AiRunOptions {
   return {
-    messages: buildGenerationMessages(seed, incarnationNumber),
+    messages: buildGenerationMessages(seed),
     max_tokens: maxTokens,
     temperature: 0.95,
     top_p: 0.95,
@@ -170,15 +155,11 @@ async function prepareGenerationContext(env: Env): Promise<{
   incarnationNumber: number;
   promptPreview: { system: string; user: string };
 }> {
-  const [pool, incarnationNumber] = await Promise.all([
-    getEntropyPool(env),
-    nextIncarnationNumber(env),
-  ]);
-
-  const seed = rollPageSeed(pool);
+  const incarnationNumber = await nextIncarnationNumber(env);
+  const seed = rollPageSeed();
   const promptPreview = {
     system: WEBPAGE_SYSTEM_PROMPT,
-    user: buildUserPrompt(seed, incarnationNumber),
+    user: buildUserPrompt(seed),
   };
 
   return { seed, incarnationNumber, promptPreview };
@@ -197,7 +178,7 @@ async function buildCompletedPayload(
   fallback: boolean,
   fallbackReason?: string,
 ): Promise<GeneratedPagePayload> {
-  const title = extractHtmlTitle(html, `Ephemera #${ctx.incarnationNumber}`);
+  const title = extractHtmlTitle(html, `Scene #${ctx.incarnationNumber}`);
   const generationMs = Date.now() - ctx.startedAt;
 
   // Store only genuinely AI-generated pages (never offline fallback pages) so
@@ -251,7 +232,7 @@ export async function generateDynamicPage(env: Env): Promise<GeneratedPagePayloa
 
   let safeReason = "Workers AI is temporarily unavailable";
   try {
-    const options = buildAiOptions(seed, incarnationNumber, maxTokens, false);
+    const options = buildAiOptions(seed, maxTokens, false);
     const result = await env.AI.run(model, options);
     const rawText =
       result instanceof ReadableStream
@@ -318,7 +299,7 @@ function handleStreamGeneration(env: Env): Response {
 
         let safeReason = "Workers AI is temporarily unavailable";
         try {
-          const options = buildAiOptions(seed, incarnationNumber, maxTokens, true);
+          const options = buildAiOptions(seed, maxTokens, true);
           const result = await env.AI.run(model, options);
           const rawText = await consumeAiStream(result, (chunk) => {
             send("chunk", { text: chunk });
@@ -404,28 +385,6 @@ async function handleFossilizeRequest(request: Request, url: URL, env: Env): Pro
   );
 }
 
-async function handleAdminPoolRefresh(request: Request, env: Env): Promise<Response> {
-  const configuredSecret = env.ADMIN_SECRET?.trim();
-  if (!configuredSecret) {
-    return Response.json({ error: "Manual pool refresh is disabled" }, { status: 403 });
-  }
-
-  const authHeader = request.headers.get("authorization") ?? "";
-  const match = authHeader.match(/^Bearer\s+(.+)$/i);
-  if (!match || !constantTimeEquals(match[1].trim(), configuredSecret)) {
-    return Response.json({ error: "Unauthorized" }, { status: 401 });
-  }
-
-  const pool = await getEntropyPool(env, { forceRefresh: true });
-  return Response.json({
-    ok: true,
-    source: pool.source,
-    model: pool.model,
-    generatedAt: pool.generatedAt,
-    combinations: countPoolCombinations(pool),
-  });
-}
-
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
@@ -439,13 +398,9 @@ export default {
       return new Response(null, { status: 204 });
     }
 
-    // POST endpoints
     if (request.method === "POST") {
       if (pathname === "/api/fossilize") {
         return handleFossilizeRequest(request, url, env);
-      }
-      if (pathname === "/api/pool/refresh") {
-        return handleAdminPoolRefresh(request, env);
       }
       return new Response("Method Not Allowed", { status: 405 });
     }
@@ -482,41 +437,23 @@ export default {
           ok: true,
           name: "Ephemera",
           model: getModel(env),
+          combinations: countStaticCombinations(),
           ...stats,
         },
         { headers: { ...BASE_SECURITY_HEADERS, "Cache-Control": "no-store" } },
       );
     }
 
-    // Inspect active idea pool (pure KV read — never calls Workers AI)
-    if (pathname === "/api/pool") {
-      const pool = (await getCachedPool(env)) ?? BOOTSTRAP_POOL;
-      return Response.json(
-        {
-          ...pool,
-          combinations: countPoolCombinations(pool),
-        },
-        { headers: { ...BASE_SECURITY_HEADERS, "Cache-Control": "no-store" } },
-      );
-    }
-
-    // Fossil Museum JSON API & HTML Gallery (pure KV reads — never calls Workers AI)
+    // Fossil Museum JSON API & HTML Gallery (pure KV reads, never calls Workers AI)
     if (pathname === "/api/museum") {
-      const [fossils, stats, cachedPool] = await Promise.all([
+      const [fossils, stats] = await Promise.all([
         listMuseumFossils(env),
         getGlobalStats(env),
-        getCachedPool(env),
       ]);
-      const pool = cachedPool ?? BOOTSTRAP_POOL;
       return Response.json(
         {
           stats,
-          pool: {
-            source: pool.source,
-            model: pool.model,
-            generatedAt: pool.generatedAt,
-            combinations: countPoolCombinations(pool),
-          },
+          combinations: countStaticCombinations(),
           fossils,
         },
         { headers: { ...BASE_SECURITY_HEADERS, "Cache-Control": "no-store" } },
@@ -524,13 +461,11 @@ export default {
     }
 
     if (pathname === "/museum") {
-      const [fossils, stats, cachedPool] = await Promise.all([
+      const [fossils, stats] = await Promise.all([
         listMuseumFossils(env),
         getGlobalStats(env),
-        getCachedPool(env),
       ]);
-      const pool = cachedPool ?? BOOTSTRAP_POOL;
-      return new Response(renderMuseumPage(fossils, stats, pool), {
+      return new Response(renderMuseumPage(fossils, stats), {
         headers: {
           ...BASE_SECURITY_HEADERS,
           "Content-Security-Policy": SHELL_CSP,
@@ -576,10 +511,15 @@ export default {
     }
 
     // Rate-limit generation endpoints
-    if (pathname === "/api/stream" || pathname === "/api/generate" || pathname === "/raw" || searchParams.get("raw") === "1") {
+    if (
+      pathname === "/api/stream" ||
+      pathname === "/api/generate" ||
+      pathname === "/raw" ||
+      searchParams.get("raw") === "1"
+    ) {
       if (!checkRateLimit(request, "generate", MAX_GENERATE_PER_MIN)) {
         return Response.json(
-          { error: "Rate limit exceeded — please wait a moment before rolling another page" },
+          { error: "Rate limit exceeded; please wait a moment before rolling another page" },
           { status: 429, headers: BASE_SECURITY_HEADERS },
         );
       }
@@ -620,7 +560,7 @@ export default {
       });
     }
 
-    // Default `/`: Instant Live Streaming Construction Shell
+    // Default `/`: Instant Moonlit Paper Theater Live Streaming Shell
     return new Response(renderHostShell(), {
       headers: {
         ...BASE_SECURITY_HEADERS,

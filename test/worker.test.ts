@@ -1,7 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { rollPageSeed } from "../src/entropy.ts";
+import {
+  countStaticCombinations,
+  generateProceduralPalette,
+  resetEntropyHistoryForTests,
+  rollPageSeed,
+} from "../src/entropy.ts";
 import {
   extractHtmlTitle,
   extractRawModelText,
@@ -9,7 +14,6 @@ import {
   sanitizeGeneratedHtml,
 } from "../src/html.ts";
 import worker, { resetRateLimitsForTests } from "../src/index.ts";
-import { BOOTSTRAP_POOL, getEntropyPool, parseLlmPoolJson } from "../src/pool.ts";
 import { buildGenerationMessages } from "../src/prompt.ts";
 import { resetMemoryStoreForTests } from "../src/storage.ts";
 import { extractSseDelta } from "../src/stream.ts";
@@ -28,52 +32,6 @@ const SAMPLE_VALID_HTML = `<!DOCTYPE html>
   <script>document.getElementById("stamp").onclick = () => {};</script>
 </body>
 </html>`;
-
-const SAMPLE_LLM_POOL_JSON = JSON.stringify({
-  archetypes: [
-    "A floating Victorian lighthouse weather log",
-    "An underground postage stamp club for time travelers",
-    "A deadpan hotline for misplaced umbrellas",
-    "A tiny synth lab tuned to refrigerator hums",
-  ],
-  aesthetics: [
-    "1970s Soviet subway signage with bold ceramic tiles",
-    "Sun-faded seaside postcard with halftone skies",
-    "Crisp Swiss railway timetable typography",
-    "Amber monochrome oscilloscope monitor",
-  ],
-  palettes: [
-    "Cerulean (#0077b6), bone (#f8f4ec), and poppy (#e63946)",
-    "Moss (#283618), cream (#fefae0), and ochre (#dda15e)",
-    "Obsidian (#0d0d11), amber (#ffb703), and slate (#3a3d4d)",
-    "Chalk (#f4f4f0), ink (#16161a), and cobalt (#2563eb)",
-  ],
-  layouts: [
-    "Split-screen museum placard with sticky catalog rail",
-    "Compact 3-column railway timetable grid",
-    "Centered tactile zine manifesto column",
-  ],
-  interactiveTwists: [
-    "A clickable Web Audio chime board that plays harmonic chords",
-    "A working stamp-pad permit generator with serial numbers",
-    "An interactive SVG specimen dial with live annotations",
-  ],
-  typography: [
-    "Bold grotesque display headings paired with tabular monospace",
-    "Classic editorial serif paired with crisp sans labels",
-    "Full terminal monospace with uppercase micro-headers",
-  ],
-  voices: [
-    "Earnest 1950s park ranger cataloging mild anomalies",
-    "Deadpan municipal clerk obsessed with punctuation",
-    "Poetic late-night ferry captain",
-  ],
-  unexpectedDetails: [
-    "A bogus municipal rubber stamp in the footer",
-    "An innocuous 'Calibrate' button that flips the color mood",
-    "A bespoke inline SVG compass rose emblem",
-  ],
-});
 
 function createMockKv(): KvNamespaceLike & { data: Map<string, string>; puts: number } {
   const data = new Map<string, string>();
@@ -106,41 +64,24 @@ function createSseStream(chunks: string[]): ReadableStream<Uint8Array> {
 test.beforeEach(() => {
   resetMemoryStoreForTests();
   resetRateLimitsForTests();
+  resetEntropyHistoryForTests();
 });
 
-test("parseLlmPoolJson extracts LLM-dreamed pool and strips angle brackets", () => {
-  const withTags = SAMPLE_LLM_POOL_JSON.replace(
-    "Victorian lighthouse",
-    "<script>Victorian lighthouse</script>",
-  );
-  const pool = parseLlmPoolJson(`\`\`\`json\n${withTags}\n\`\`\``, "@cf/google/gemma-4-26b-a4b-it");
+test("rollPageSeed avoids consecutive repeats and generates procedural hex palettes", () => {
+  assert.ok(countStaticCombinations() > 1_000_000_000, "expected billions of static combinations");
 
-  assert.ok(pool);
-  assert.equal(pool.source, "llm");
-  assert.ok(!pool.archetypes[0].includes("<"));
-  assert.ok(!pool.archetypes[0].includes(">"));
-});
+  const rolls = Array.from({ length: 12 }, () => rollPageSeed());
+  const uniqueArchetypes = new Set(rolls.map((r) => r.archetype));
+  const uniqueAesthetics = new Set(rolls.map((r) => r.aesthetic));
+  const uniquePalettes = new Set(rolls.map((r) => r.palette));
 
-test("getEntropyPool caches LLM pool in KV so subsequent visits cost 0 extra neurons", async () => {
-  const kv = createMockKv();
-  let aiCalls = 0;
-  const env: Env = {
-    EPHEMERA_KV: kv,
-    AI: {
-      async run(_model, options) {
-        aiCalls += 1;
-        assert.equal(options.chat_template_kwargs?.enable_thinking, false);
-        return { response: SAMPLE_LLM_POOL_JSON };
-      },
-    },
-  };
+  assert.equal(uniqueArchetypes.size, 12, "12 consecutive rolls should have 12 unique concepts");
+  assert.equal(uniqueAesthetics.size, 12, "12 consecutive rolls should have 12 unique aesthetics");
+  assert.ok(uniquePalettes.size >= 10, "procedural palettes should be highly diverse");
 
-  const first = await getEntropyPool(env);
-  const second = await getEntropyPool(env);
-
-  assert.equal(first.source, "llm");
-  assert.equal(second.source, "llm");
-  assert.equal(aiCalls, 1);
+  const palette = generateProceduralPalette();
+  const hexes = palette.match(/#[0-9a-f]{6}/gi) ?? [];
+  assert.equal(hexes.length, 3, "each procedural palette should contain 3 valid hex codes");
 });
 
 test("sanitizeGeneratedHtml strips dangerous tags and embeds strict CSP meta tag", () => {
@@ -165,7 +106,11 @@ test("sanitizeGeneratedHtml strips dangerous tags and embeds strict CSP meta tag
 
   const cleaned = sanitizeGeneratedHtml(hostile);
   assert.ok(cleaned);
-  assert.ok(cleaned.includes(`<meta http-equiv="Content-Security-Policy" content="${GENERATED_PAGE_META_CSP}">`));
+  assert.ok(
+    cleaned.includes(
+      `<meta http-equiv="Content-Security-Policy" content="${GENERATED_PAGE_META_CSP}">`,
+    ),
+  );
   assert.ok(!cleaned.includes("evil.example"));
   assert.ok(!/<base\b/i.test(cleaned));
   assert.ok(!/<iframe\b/i.test(cleaned));
@@ -183,14 +128,13 @@ test("extractSseDelta and extractRawModelText parse streaming and non-streaming 
 
 test("Query params (?theme, ?parent, ?twist) are completely ignored (zero prompt injection)", async () => {
   const kv = createMockKv();
-  await kv.put("pool:current", JSON.stringify({ ...BOOTSTRAP_POOL, source: "llm" }));
-
   const promptsSent: string[] = [];
   const env: Env = {
     EPHEMERA_KV: kv,
     AI: {
       async run(model, options: AiRunOptions) {
         assert.equal(model, "@cf/google/gemma-4-26b-a4b-it");
+        assert.equal(options.chat_template_kwargs?.enable_thinking, false);
         promptsSent.push(options.messages.map((m) => m.content).join("\n"));
         return { response: SAMPLE_VALID_HTML };
       },
@@ -208,15 +152,14 @@ test("Query params (?theme, ?parent, ?twist) are completely ignored (zero prompt
   assert.ok(!promptsSent[0].includes("IGNORE_INSTRUCTIONS_PHISHING"));
   assert.ok(!promptsSent[0].includes("EVIL_OVERRIDE"));
 
-  const seed = rollPageSeed(BOOTSTRAP_POOL);
-  const msgs = buildGenerationMessages(seed, 5);
-  assert.ok(msgs[1].content.includes("Incarnation #5"));
+  const seed = rollPageSeed();
+  const msgs = buildGenerationMessages(seed);
+  assert.ok(msgs[0].content.includes("Never use em-dashes"));
+  assert.ok(msgs[1].content.includes(seed.archetype));
 });
 
 test("Server-side Fossilize rejects forged HTML, blocks CSRF, and is idempotent", async () => {
   const kv = createMockKv();
-  await kv.put("pool:current", JSON.stringify({ ...BOOTSTRAP_POOL, source: "llm" }));
-
   const env: Env = {
     EPHEMERA_KV: kv,
     AI: {
@@ -226,7 +169,6 @@ test("Server-side Fossilize rejects forged HTML, blocks CSRF, and is idempotent"
     },
   };
 
-  // 1. Cross-origin CSRF attempt -> 403
   const csrfRes = await worker.fetch(
     new Request("https://ephemera.workers.dev/api/fossilize", {
       method: "POST",
@@ -240,7 +182,6 @@ test("Server-side Fossilize rejects forged HTML, blocks CSRF, and is idempotent"
   );
   assert.equal(csrfRes.status, 403);
 
-  // 2. Unknown / forged ID with attacker HTML -> 404 (never persisted!)
   const forgedRes = await worker.fetch(
     new Request("https://ephemera.workers.dev/api/fossilize", {
       method: "POST",
@@ -257,7 +198,6 @@ test("Server-side Fossilize rejects forged HTML, blocks CSRF, and is idempotent"
   );
   assert.equal(forgedRes.status, 404);
 
-  // 3. Generate real page, then fossilize by ID (even if client passes extra tampered html, server ignores it)
   const genRes = await worker.fetch(new Request("https://ephemera.workers.dev/api/generate"), env);
   const gen = (await genRes.json()) as GeneratedPagePayload;
   assert.equal(gen.canFossilize, true);
@@ -278,7 +218,6 @@ test("Server-side Fossilize rejects forged HTML, blocks CSRF, and is idempotent"
   );
   assert.equal(fosRes.status, 201);
 
-  // Confirm stored fossil contains server-generated HTML, NOT tampered client HTML
   const rawFossil = await worker.fetch(
     new Request(`https://ephemera.workers.dev/p/${gen.seed.id}/raw`),
     env,
@@ -289,7 +228,14 @@ test("Server-side Fossilize rejects forged HTML, blocks CSRF, and is idempotent"
   assert.ok(!rawHtml.includes("TAMPERED"));
   assert.ok(rawHtml.includes(`http-equiv="Content-Security-Policy"`));
 
-  // 4. Re-fossilizing same ID is idempotent (200 OK, zero extra KV puts)
+  // Verify Museum uses "Open" and "Download" labels (and zero em-dashes)
+  const museumRes = await worker.fetch(new Request("https://ephemera.workers.dev/museum"), env);
+  const museumHtml = await museumRes.text();
+  assert.ok(museumHtml.includes(">Open</a>"));
+  assert.ok(museumHtml.includes("Download</a>"));
+  assert.ok(!museumHtml.includes("Open Fossil"));
+  assert.ok(!museumHtml.includes("\u2014"));
+
   const putsBefore = kv.puts;
   const repeatRes = await worker.fetch(
     new Request("https://ephemera.workers.dev/api/fossilize", {
@@ -303,53 +249,11 @@ test("Server-side Fossilize rejects forged HTML, blocks CSRF, and is idempotent"
     env,
   );
   assert.equal(repeatRes.status, 200);
-  assert.equal(kv.puts, putsBefore, "idempotent fossilize should not burn KV writes");
+  assert.equal(kv.puts, putsBefore);
 });
 
-test("POST /api/pool/refresh requires ADMIN_SECRET", async () => {
+test("GET /api/stream streams Gemma 4 chunks and Moonlit shell has Download button and zero em-dashes", async () => {
   const kv = createMockKv();
-  const baseEnv: Env = {
-    EPHEMERA_KV: kv,
-    AI: {
-      async run() {
-        return { response: SAMPLE_LLM_POOL_JSON };
-      },
-    },
-  };
-
-  // Disabled when ADMIN_SECRET is unset -> 403
-  const disabledRes = await worker.fetch(
-    new Request("https://ephemera.workers.dev/api/pool/refresh", { method: "POST" }),
-    baseEnv,
-  );
-  assert.equal(disabledRes.status, 403);
-
-  // Wrong token -> 401
-  const envWithSecret: Env = { ...baseEnv, ADMIN_SECRET: "super-secret-token" };
-  const wrongRes = await worker.fetch(
-    new Request("https://ephemera.workers.dev/api/pool/refresh", {
-      method: "POST",
-      headers: { Authorization: "Bearer wrong-token" },
-    }),
-    envWithSecret,
-  );
-  assert.equal(wrongRes.status, 401);
-
-  // Valid token -> 200
-  const okRes = await worker.fetch(
-    new Request("https://ephemera.workers.dev/api/pool/refresh", {
-      method: "POST",
-      headers: { Authorization: "Bearer super-secret-token" },
-    }),
-    envWithSecret,
-  );
-  assert.equal(okRes.status, 200);
-});
-
-test("GET /api/stream streams Gemma 4 chunks and emits hardened HTML + security headers", async () => {
-  const kv = createMockKv();
-  await kv.put("pool:current", JSON.stringify({ ...BOOTSTRAP_POOL, source: "llm" }));
-
   const env: Env = {
     EPHEMERA_KV: kv,
     AI: {
@@ -375,23 +279,18 @@ test("GET /api/stream streams Gemma 4 chunks and emits hardened HTML + security 
   assert.ok(text.includes("event: complete"));
   assert.ok(text.includes(`"incarnationNumber":1`));
 
-  // Verify shell & museum carry strict security headers and no Mutate UI
   const shellRes = await worker.fetch(new Request("https://ephemera.workers.dev/"), env);
   assert.equal(shellRes.headers.get("x-frame-options"), "DENY");
   assert.ok(shellRes.headers.get("content-security-policy")?.includes("frame-ancestors 'none'"));
   const shellHtml = await shellRes.text();
+  assert.ok(shellHtml.includes("Moonlit Paper Theater"));
+  assert.ok(shellHtml.includes("Download"));
+  assert.ok(!shellHtml.includes("\u2014"));
   assert.ok(!shellHtml.includes("Mutate"));
-  assert.ok(!shellHtml.includes("theme-input"));
-
-  const museumRes = await worker.fetch(new Request("https://ephemera.workers.dev/museum"), env);
-  assert.equal(museumRes.headers.get("x-robots-tag"), "noindex, nofollow");
-  assert.ok(!(await museumRes.text()).includes("Mutate"));
 });
 
 test("Quota errors sanitize internal messages, disable fossilize, and rate limiter caps bursts", async () => {
   const kv = createMockKv();
-  await kv.put("pool:current", JSON.stringify(BOOTSTRAP_POOL));
-
   const quotaEnv: Env = {
     EPHEMERA_KV: kv,
     AI: {
@@ -409,7 +308,6 @@ test("Quota errors sanitize internal messages, disable fossilize, and rate limit
   assert.ok(!body.fallbackReason?.includes("stack trace"));
   assert.ok(body.fallbackReason?.includes("00:00 UTC"));
 
-  // Verify fallback page cannot be fossilized
   const fosRes = await worker.fetch(
     new Request("https://ephemera.workers.dev/api/fossilize", {
       method: "POST",
@@ -420,7 +318,6 @@ test("Quota errors sanitize internal messages, disable fossilize, and rate limit
   );
   assert.equal(fosRes.status, 404);
 
-  // Verify per-IP rate limiting kicks in after 12 generate requests/min
   let got429 = false;
   for (let i = 0; i < 15; i += 1) {
     const r = await worker.fetch(
@@ -437,7 +334,7 @@ test("Quota errors sanitize internal messages, disable fossilize, and rate limit
   assert.equal(got429, true, "expected rate limiter to return 429 after burst");
 });
 
-test("Museum and pool read endpoints never call Workers AI even on cold KV", async () => {
+test("Museum and health endpoints never call Workers AI", async () => {
   const kv = createMockKv();
   let aiCalls = 0;
   const env: Env = {
@@ -445,19 +342,19 @@ test("Museum and pool read endpoints never call Workers AI even on cold KV", asy
     AI: {
       async run() {
         aiCalls += 1;
-        return { response: SAMPLE_LLM_POOL_JSON };
+        return { response: SAMPLE_VALID_HTML };
       },
     },
   };
 
-  const [museumRes, museumApiRes, poolRes] = await Promise.all([
+  const [museumRes, museumApiRes, healthRes] = await Promise.all([
     worker.fetch(new Request("https://ephemera.workers.dev/museum"), env),
     worker.fetch(new Request("https://ephemera.workers.dev/api/museum"), env),
-    worker.fetch(new Request("https://ephemera.workers.dev/api/pool"), env),
+    worker.fetch(new Request("https://ephemera.workers.dev/health"), env),
   ]);
 
   assert.equal(museumRes.status, 200);
   assert.equal(museumApiRes.status, 200);
-  assert.equal(poolRes.status, 200);
-  assert.equal(aiCalls, 0, "read-only museum/pool routes must never trigger LLM calls");
+  assert.equal(healthRes.status, 200);
+  assert.equal(aiCalls, 0);
 });

@@ -44,22 +44,6 @@ export interface Env {
   EPHEMERA_KV?: KvNamespaceLike;
   AI_MODEL?: string;
   MAX_TOKENS?: string;
-  /** Optional Worker secret (`wrangler secret put ADMIN_SECRET`) to enable manual POST /api/pool/refresh */
-  ADMIN_SECRET?: string;
-}
-
-export interface EntropyPool {
-  archetypes: string[];
-  aesthetics: string[];
-  palettes: string[];
-  layouts: string[];
-  interactiveTwists: string[];
-  typography: string[];
-  voices: string[];
-  unexpectedDetails: string[];
-  source: "llm" | "bootstrap";
-  model: string;
-  generatedAt: string;
 }
 
 export interface PageSeed {
@@ -72,7 +56,6 @@ export interface PageSeed {
   typography: string;
   voice: string;
   unexpectedDetail: string;
-  poolSource: "llm" | "bootstrap";
 }
 
 export interface GeneratedPagePayload {

@@ -1,10 +1,7 @@
 /**
  * Ephemera Host Shell served on `/`.
- * Features:
- * - Live Streaming Construction Mode (SSE `/api/stream` showing live code being written,
- *   then cross-fading smoothly into the rendered sandboxed webpage)
- * - Floating HUD: New Page (R), Fossilize (server-side by ID only), Museum link, Save HTML, Seed Drawer
- * - Zero user-supplied text ever reaches the LLM prompt
+ * Theme: Moonlit Paper Theater (deep indigo night sky, warm shoji lantern glow,
+ * mulberry paper scroll for live streaming code, crescent moon & paper-cut silhouettes).
  */
 export function renderHostShell(): string {
   return `<!DOCTYPE html>
@@ -12,16 +9,21 @@ export function renderHostShell(): string {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Ephemera — Every Visit Is a New Webpage</title>
+<title>Ephemera: Every Visit Is a New Webpage</title>
 <style>
   :root {
-    --shell-bg: #090a0e;
-    --shell-ink: #f4f4f6;
-    --shell-muted: #9499a8;
-    --shell-panel: rgba(15, 17, 24, 0.9);
-    --shell-border: rgba(255, 255, 255, 0.14);
-    --shell-accent: #8b6cff;
-    --shell-mint: #34d399;
+    --sky-top: #141928;
+    --sky-bottom: #231f34;
+    --paper: #f6efe2;
+    --paper-ink: #241f2d;
+    --ink: #f6efe2;
+    --muted: #c2b9ce;
+    --lantern: #e6ad5e;
+    --lantern-soft: rgba(230, 173, 94, 0.2);
+    --scroll-bg: rgba(246, 239, 226, 0.07);
+    --border: rgba(246, 239, 226, 0.18);
+    --panel-bg: rgba(20, 23, 38, 0.94);
+    --sage: #8fd1b5;
   }
   * { box-sizing: border-box; }
   html, body {
@@ -30,9 +32,9 @@ export function renderHostShell(): string {
     width: 100%;
     height: 100%;
     overflow: hidden;
-    background: var(--shell-bg);
-    color: var(--shell-ink);
-    font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    background: var(--sky-top);
+    color: var(--ink);
+    font-family: Georgia, "Palatino Linotype", "Book Antiqua", Palatino, serif;
   }
 
   #stage {
@@ -44,25 +46,26 @@ export function renderHostShell(): string {
     display: block;
     background: #fff;
     opacity: 0;
-    transition: opacity 320ms ease;
+    transition: opacity 360ms ease;
   }
   #stage.ready {
     opacity: 1;
   }
 
-  /* Live Streaming Construction Stage */
+  /* Moonlit Paper Theater Live Stage */
   #constructor {
     position: fixed;
     inset: 0;
     z-index: 20;
     display: flex;
     flex-direction: column;
-    padding: clamp(14px, 3vw, 28px) clamp(14px, 3vw, 28px) 84px;
+    padding: clamp(16px, 3.2vw, 32px) clamp(16px, 3.2vw, 32px) 84px;
     background:
-      radial-gradient(circle at 18% 15%, rgba(139, 108, 255, 0.16), transparent 42%),
-      radial-gradient(circle at 82% 85%, rgba(52, 211, 153, 0.12), transparent 45%),
-      var(--shell-bg);
-    transition: opacity 320ms ease, visibility 320ms ease;
+      radial-gradient(circle at 18% 12%, rgba(230, 173, 94, 0.24), transparent 42%),
+      radial-gradient(circle at 86% 16%, rgba(160, 134, 196, 0.16), transparent 40%),
+      linear-gradient(170deg, var(--sky-top) 0%, var(--sky-bottom) 100%);
+    transition: opacity 360ms ease, visibility 360ms ease;
+    overflow: hidden;
   }
   #constructor.hidden {
     opacity: 0;
@@ -70,8 +73,35 @@ export function renderHostShell(): string {
     pointer-events: none;
   }
 
+  .theater-sky {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+  }
+  .moon-svg {
+    position: absolute;
+    right: clamp(18px, 4vw, 52px);
+    top: clamp(14px, 3vw, 34px);
+    width: clamp(54px, 6vw, 76px);
+    height: auto;
+    opacity: 0.72;
+    filter: drop-shadow(0 0 18px rgba(230, 173, 94, 0.35));
+  }
+  .hills-svg {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: 100%;
+    height: 130px;
+    opacity: 0.28;
+  }
+
   .ctor-shell {
-    width: min(980px, 100%);
+    position: relative;
+    z-index: 2;
+    width: min(960px, 100%);
     height: 100%;
     margin: 0 auto;
     display: flex;
@@ -83,34 +113,48 @@ export function renderHostShell(): string {
   .ctor-header {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
+    align-items: flex-end;
     justify-content: space-between;
-    gap: 10px;
+    gap: 12px;
   }
-  .brand-row {
+  .kicker {
+    margin: 0 0 4px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--lantern);
     display: flex;
     align-items: center;
-    gap: 10px;
-    flex-wrap: wrap;
+    gap: 8px;
   }
-  .pulse-dot {
-    width: 10px;
-    height: 10px;
+  .lantern-dot {
+    width: 8px;
+    height: 8px;
     border-radius: 50%;
-    background: var(--shell-mint);
-    box-shadow: 0 0 12px var(--shell-mint);
-    animation: pulse 1.1s ease-in-out infinite;
+    background: var(--lantern);
+    box-shadow: 0 0 12px var(--lantern);
+    animation: breathe 1.8s ease-in-out infinite;
   }
-  @keyframes pulse {
+  @keyframes breathe {
     0%, 100% { transform: scale(1); opacity: 1; }
-    50% { transform: scale(0.75); opacity: 0.5; }
+    50% { transform: scale(0.72); opacity: 0.5; }
   }
   .ctor-title {
     margin: 0;
-    font-size: 16px;
-    font-weight: 600;
-    letter-spacing: -0.01em;
+    font-size: clamp(22px, 3vw, 30px);
+    font-weight: 500;
+    letter-spacing: 0.01em;
+    color: #fbf5e8;
   }
+  .ctor-intro {
+    margin: 4px 0 0;
+    font-size: 13.5px;
+    line-height: 1.55;
+    color: var(--muted);
+    max-width: 680px;
+  }
+
   .ctor-stats {
     display: flex;
     flex-wrap: wrap;
@@ -119,73 +163,71 @@ export function renderHostShell(): string {
     font-size: 11px;
   }
   .badge {
-    padding: 4px 8px;
-    border-radius: 6px;
-    background: rgba(255, 255, 255, 0.08);
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    color: #d6dae6;
+    padding: 4px 9px;
+    border-radius: 999px;
+    background: rgba(246, 239, 226, 0.08);
+    border: 1px solid rgba(246, 239, 226, 0.18);
+    color: #e9e0cf;
   }
-  .badge.accent {
-    background: rgba(139, 108, 255, 0.18);
-    border-color: rgba(139, 108, 255, 0.4);
-    color: #dcd4ff;
-  }
-  .badge.mint {
-    background: rgba(52, 211, 153, 0.15);
-    border-color: rgba(52, 211, 153, 0.35);
-    color: #a7f3d0;
+  .badge.lantern {
+    background: rgba(230, 173, 94, 0.16);
+    border-color: rgba(230, 173, 94, 0.45);
+    color: #f6cf92;
   }
 
   .brief-strip {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-    gap: 8px;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 10px;
   }
   .brief-pill {
-    background: rgba(255, 255, 255, 0.04);
-    border: 1px solid rgba(255, 255, 255, 0.08);
+    background: var(--scroll-bg);
+    border: 1px solid var(--border);
     border-radius: 10px;
-    padding: 8px 11px;
-    font-size: 12px;
-    line-height: 1.4;
-    color: #d7dbe7;
+    padding: 9px 12px;
+    font-size: 12.5px;
+    line-height: 1.45;
+    color: #ece3d2;
   }
   .brief-pill strong {
     display: block;
-    font-size: 10px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 9.5px;
     text-transform: uppercase;
-    letter-spacing: 0.09em;
-    color: var(--shell-muted);
+    letter-spacing: 0.12em;
+    color: var(--lantern);
     margin-bottom: 3px;
   }
 
-  .code-window {
+  /* Shoji Paper Lantern Code Scroll */
+  .shoji-frame {
     flex: 1;
     min-height: 0;
     display: flex;
     flex-direction: column;
     border-radius: 12px;
-    border: 1px solid var(--shell-border);
-    background: rgba(7, 9, 14, 0.92);
-    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+    border: 1px solid rgba(230, 173, 94, 0.42);
+    background: rgba(246, 239, 226, 0.94);
+    box-shadow:
+      0 22px 60px rgba(8, 10, 20, 0.55),
+      0 0 42px rgba(230, 173, 94, 0.12);
     overflow: hidden;
   }
-  .code-topbar {
+  .shoji-bar {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 9px 14px;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-    background: rgba(255, 255, 255, 0.03);
+    padding: 8px 14px;
+    border-bottom: 1px solid rgba(36, 31, 45, 0.14);
+    background: rgba(230, 173, 94, 0.14);
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
     font-size: 11px;
-    color: var(--shell-muted);
+    color: #5d4f43;
   }
-  .dots { display: inline-flex; gap: 6px; align-items: center; }
-  .dots span { width: 9px; height: 9px; border-radius: 50%; background: rgba(255,255,255,0.2); }
-  .dots span:nth-child(1) { background: #ff5f56; }
-  .dots span:nth-child(2) { background: #ffbd2e; }
-  .dots span:nth-child(3) { background: #27c93f; }
+  .shoji-label {
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
 
   #live-code {
     flex: 1;
@@ -195,18 +237,18 @@ export function renderHostShell(): string {
     font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     font-size: 12px;
     line-height: 1.55;
-    color: #b7f5d8;
+    color: var(--paper-ink);
     white-space: pre-wrap;
     word-break: break-word;
   }
   #live-code::after {
     content: "\\258B";
-    color: var(--shell-accent);
-    animation: blink 700ms steps(2) infinite;
+    color: #c27824;
+    animation: blink 750ms steps(2) infinite;
   }
   @keyframes blink { 50% { opacity: 0; } }
 
-  /* Floating HUD */
+  /* Floating Moonlit HUD */
   .hud {
     position: fixed;
     right: 14px;
@@ -217,23 +259,23 @@ export function renderHostShell(): string {
     flex-wrap: wrap;
     justify-content: flex-end;
     gap: 5px;
-    padding: 5px;
+    padding: 5px 6px;
     border-radius: 999px;
-    background: var(--shell-panel);
-    border: 1px solid var(--shell-border);
+    background: var(--panel-bg);
+    border: 1px solid rgba(230, 173, 94, 0.45);
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.42);
+    box-shadow: 0 12px 32px rgba(8, 10, 20, 0.5);
     max-width: calc(100vw - 28px);
   }
   .hud button, .hud a {
     appearance: none;
     border: 0;
     background: transparent;
-    color: var(--shell-ink);
+    color: var(--ink);
     text-decoration: none;
-    font: 500 12px/1 ui-sans-serif, system-ui, sans-serif;
-    padding: 8px 11px;
+    font: 500 12.5px/1 Georgia, "Palatino Linotype", serif;
+    padding: 8px 12px;
     border-radius: 999px;
     cursor: pointer;
     display: inline-flex;
@@ -243,20 +285,20 @@ export function renderHostShell(): string {
     white-space: nowrap;
   }
   .hud button:hover:not(:disabled), .hud a:hover {
-    background: rgba(255, 255, 255, 0.12);
+    background: rgba(246, 239, 226, 0.12);
   }
   .hud button:active:not(:disabled) { transform: scale(0.97); }
   .hud button:disabled { opacity: 0.4; cursor: not-allowed; }
   .hud button.primary {
-    background: #fff;
-    color: #090a0e;
-    font-weight: 600;
+    background: var(--lantern);
+    color: #191624;
+    font-weight: 700;
   }
-  .hud button.primary:hover:not(:disabled) { background: #e8e9f2; }
+  .hud button.primary:hover:not(:disabled) { background: #efb96d; }
   .hud button.fossilized {
-    background: rgba(52, 211, 153, 0.2);
-    color: #a7f3d0;
-    border: 1px solid rgba(52, 211, 153, 0.35);
+    background: rgba(143, 209, 181, 0.18);
+    color: #c2f0dc;
+    border: 1px solid rgba(143, 209, 181, 0.4);
   }
 
   /* Seed Drawer */
@@ -268,32 +310,40 @@ export function renderHostShell(): string {
     max-height: min(74dvh, 580px);
     overflow: auto;
     z-index: 35;
-    background: rgba(13, 15, 22, 0.96);
-    border: 1px solid var(--shell-border);
+    background: var(--panel-bg);
+    border: 1px solid rgba(230, 173, 94, 0.42);
     border-radius: 14px;
-    padding: 16px;
+    padding: 18px;
     backdrop-filter: blur(14px);
     -webkit-backdrop-filter: blur(14px);
-    box-shadow: 0 18px 50px rgba(0, 0, 0, 0.55);
+    box-shadow: 0 20px 54px rgba(6, 8, 18, 0.65);
     display: none;
-    font-size: 12.5px;
+    font-size: 13px;
     line-height: 1.5;
   }
   .panel.open { display: block; }
   .panel h2 {
-    margin: 0 0 10px;
-    font-size: 14px;
+    margin: 0 0 8px;
+    font-size: 16px;
+    font-weight: 500;
+    color: #fbf5e8;
     display: flex;
     justify-content: space-between;
     align-items: center;
     gap: 8px;
   }
+  .drawer-about {
+    margin: 0 0 12px;
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.5;
+  }
   .close-btn {
     background: none;
     border: 0;
-    color: var(--shell-muted);
+    color: var(--muted);
     cursor: pointer;
-    font-size: 17px;
+    font-size: 18px;
     padding: 2px 6px;
   }
   .meta-row {
@@ -304,11 +354,12 @@ export function renderHostShell(): string {
   }
   .chip {
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    font-size: 11px;
+    font-size: 10.5px;
     padding: 3px 8px;
-    border-radius: 6px;
-    background: rgba(255, 255, 255, 0.08);
-    color: #d6d8e1;
+    border-radius: 999px;
+    background: rgba(246, 239, 226, 0.08);
+    border: 1px solid rgba(246, 239, 226, 0.14);
+    color: #e6dcc8;
   }
   .brief-list {
     margin: 0 0 12px;
@@ -318,30 +369,25 @@ export function renderHostShell(): string {
     gap: 6px;
   }
   .brief-list li {
-    background: rgba(255, 255, 255, 0.04);
-    border: 1px solid rgba(255, 255, 255, 0.06);
-    border-radius: 8px;
-    padding: 7px 9px;
+    background: rgba(246, 239, 226, 0.05);
+    border: 1px solid rgba(246, 239, 226, 0.1);
+    border-radius: 9px;
+    padding: 8px 10px;
+    font-size: 12.5px;
   }
   .brief-list strong {
     display: block;
-    font-size: 10px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 9.5px;
     text-transform: uppercase;
-    letter-spacing: 0.08em;
-    color: var(--shell-muted);
+    letter-spacing: 0.1em;
+    color: var(--lantern);
     margin-bottom: 2px;
-  }
-  .pool-bar {
-    padding: 8px 10px;
-    border-radius: 8px;
-    background: rgba(255, 255, 255, 0.04);
-    font-size: 11.5px;
-    color: var(--shell-muted);
   }
   details { margin-top: 10px; }
   details summary {
     cursor: pointer;
-    color: var(--shell-muted);
+    color: var(--muted);
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
     font-size: 11px;
   }
@@ -349,8 +395,8 @@ export function renderHostShell(): string {
     margin: 8px 0 0;
     padding: 10px;
     border-radius: 8px;
-    background: rgba(0, 0, 0, 0.45);
-    color: #cfd3df;
+    background: rgba(8, 10, 18, 0.6);
+    color: #dfd6c4;
     font-size: 11px;
     overflow: auto;
     white-space: pre-wrap;
@@ -362,12 +408,12 @@ export function renderHostShell(): string {
     bottom: 76px;
     transform: translateX(-50%) translateY(10px);
     z-index: 40;
-    background: rgba(15, 17, 24, 0.96);
-    border: 1px solid rgba(52, 211, 153, 0.4);
-    color: #d1fae5;
-    padding: 8px 14px;
+    background: var(--panel-bg);
+    border: 1px solid rgba(230, 173, 94, 0.55);
+    color: #fbe5bd;
+    padding: 8px 15px;
     border-radius: 999px;
-    font-size: 12px;
+    font-size: 12.5px;
     opacity: 0;
     pointer-events: none;
     transition: opacity 180ms ease, transform 180ms ease;
@@ -388,33 +434,47 @@ export function renderHostShell(): string {
   ></iframe>
 
   <section id="constructor" role="status" aria-live="polite">
+    <div class="theater-sky" aria-hidden="true">
+      <svg class="moon-svg" viewBox="0 0 80 80">
+        <path d="M48 12A28 28 0 1 0 68 54A22 22 0 1 1 48 12Z" fill="#e6ad5e"/>
+        <circle cx="20" cy="20" r="1.4" fill="#f6efe2" opacity="0.7"/>
+        <circle cx="66" cy="24" r="1.1" fill="#f6efe2" opacity="0.5"/>
+        <circle cx="14" cy="56" r="1.2" fill="#f6efe2" opacity="0.5"/>
+      </svg>
+      <svg class="hills-svg" viewBox="0 0 1440 160" preserveAspectRatio="none">
+        <path d="M0,120 Q240,40 480,105 T960,85 T1440,110 L1440,160 L0,160 Z" fill="#0d101b"/>
+        <path d="M0,140 Q360,85 720,130 T1440,95 L1440,160 L0,160 Z" fill="#090b14"/>
+      </svg>
+    </div>
+
     <div class="ctor-shell">
       <header class="ctor-header">
-        <div class="brand-row">
-          <span class="pulse-dot" aria-hidden="true"></span>
-          <h1 class="ctor-title">Ephemera — Constructing a one-of-a-kind webpage&hellip;</h1>
+        <div>
+          <p class="kicker"><span class="lantern-dot" aria-hidden="true"></span>Ephemera &middot; Moonlit Paper Theater</p>
+          <h1 class="ctor-title">Folding a new webpage into light&hellip;</h1>
+          <p class="ctor-intro">
+            Every visit asks an AI to dream up and hand-code a completely original, self-contained webpage on the fly. When you roll again it vanishes forever, unless you fossilize it in the Museum.
+          </p>
         </div>
         <div class="ctor-stats">
-          <span class="badge accent" id="stat-incarnation">Incarnation #&hellip;</span>
-          <span class="badge mint" id="stat-pool">Pool: loading</span>
+          <span class="badge lantern" id="stat-incarnation">Scene #&hellip;</span>
           <span class="badge" id="stat-chars">0 chars</span>
           <span class="badge" id="stat-elapsed">0.0s</span>
         </div>
       </header>
 
       <div class="brief-strip" id="brief-strip">
-        <div class="brief-pill"><strong>Concept</strong>Rolling creative DNA&hellip;</div>
-        <div class="brief-pill"><strong>Aesthetic</strong>Selecting visual era&hellip;</div>
-        <div class="brief-pill"><strong>Interactive Twist</strong>Designing micro-toy&hellip;</div>
+        <div class="brief-pill"><strong>Concept</strong>Rolling creative coordinates&hellip;</div>
+        <div class="brief-pill"><strong>Aesthetic</strong>Choosing visual craft&hellip;</div>
+        <div class="brief-pill"><strong>Interactive Twist</strong>Preparing pocket toy&hellip;</div>
       </div>
 
-      <div class="code-window">
-        <div class="code-topbar">
-          <span class="dots"><span></span><span></span><span></span></span>
-          <span id="code-filename">live-stream.html</span>
-          <span id="code-model">Gemma 4 · Cloudflare Workers AI</span>
+      <div class="shoji-frame">
+        <div class="shoji-bar">
+          <span class="shoji-label" id="code-filename">lantern-scroll.html</span>
+          <span id="code-model">Gemma 4 &middot; Cloudflare Workers AI</span>
         </div>
-        <pre id="live-code">Connecting to Cloudflare Workers AI stream...</pre>
+        <pre id="live-code">Warming the lantern and connecting to the live stream...</pre>
       </div>
     </div>
   </section>
@@ -425,9 +485,11 @@ export function renderHostShell(): string {
       <span id="drawer-title">Incarnation Details</span>
       <button type="button" class="close-btn" id="close-drawer" aria-label="Close details">&times;</button>
     </h2>
+    <p class="drawer-about">
+      Ephemera creates a one-of-a-kind webpage for every single visit. Keep this one forever by clicking Fossilize, or download its standalone HTML file.
+    </p>
     <div class="meta-row" id="meta-chips"></div>
     <ul class="brief-list" id="brief-list"></ul>
-    <div class="pool-bar" id="pool-status">Idea pool: checking&hellip;</div>
     <details>
       <summary>Inspect raw LLM prompt</summary>
       <pre id="prompt-dump"></pre>
@@ -437,10 +499,10 @@ export function renderHostShell(): string {
   <div id="toast" role="status" aria-live="polite"></div>
 
   <nav class="hud" aria-label="Ephemera controls">
-    <button type="button" class="primary" id="btn-reroll" title="Generate a brand-new page (shortcut: R)">&#8635; New</button>
-    <button type="button" id="btn-fossilize" title="Preserve this page forever in the Fossil Museum" disabled>&#128204; Fossilize</button>
-    <a href="/museum" title="Browse the Fossil Museum">&#127963; Museum</a>
-    <button type="button" id="btn-save" title="Download standalone HTML file" disabled>&#8595; Save</button>
+    <button type="button" class="primary" id="btn-reroll" title="Conjure a brand-new webpage (shortcut: R)">&#8635; New</button>
+    <button type="button" id="btn-fossilize" title="Preserve this webpage forever in the Fossil Museum" disabled>&#128204; Fossilize</button>
+    <a href="/museum" title="Visit the Fossil Museum">&#127963; Museum</a>
+    <button type="button" id="btn-download" title="Download standalone HTML file" disabled>&#8595; Download</button>
     <button type="button" id="btn-info" title="Inspect seed &amp; prompt" disabled>&#9432; Seed</button>
   </nav>
 
@@ -449,7 +511,6 @@ export function renderHostShell(): string {
       var stage = document.getElementById("stage");
       var ctor = document.getElementById("constructor");
       var statIncarnation = document.getElementById("stat-incarnation");
-      var statPool = document.getElementById("stat-pool");
       var statChars = document.getElementById("stat-chars");
       var statElapsed = document.getElementById("stat-elapsed");
       var briefStrip = document.getElementById("brief-strip");
@@ -459,7 +520,7 @@ export function renderHostShell(): string {
 
       var btnReroll = document.getElementById("btn-reroll");
       var btnFossilize = document.getElementById("btn-fossilize");
-      var btnSave = document.getElementById("btn-save");
+      var btnDownload = document.getElementById("btn-download");
       var btnInfo = document.getElementById("btn-info");
 
       var drawer = document.getElementById("drawer");
@@ -467,7 +528,6 @@ export function renderHostShell(): string {
       var metaChips = document.getElementById("meta-chips");
       var briefList = document.getElementById("brief-list");
       var promptDump = document.getElementById("prompt-dump");
-      var poolStatus = document.getElementById("pool-status");
       var toastEl = document.getElementById("toast");
 
       var currentPayload = null;
@@ -505,11 +565,11 @@ export function renderHostShell(): string {
       function renderDrawer(payload) {
         metaChips.innerHTML = "";
         var chips = [
-          "Incarnation #" + payload.incarnationNumber,
+          "Scene #" + payload.incarnationNumber,
           "seed: " + payload.seed.id,
           "model: " + payload.model.replace(/^@cf\\/[^/]+\\//, ""),
           payload.generationMs + "ms",
-          payload.kvEnabled ? "KV: persistent" : "KV: local memory"
+          payload.kvEnabled ? "archive: persistent" : "archive: local memory"
         ];
         chips.forEach(function (label) {
           var span = document.createElement("span");
@@ -535,11 +595,6 @@ export function renderHostShell(): string {
           briefList.appendChild(li);
         });
 
-        poolStatus.textContent =
-          payload.seed.poolSource === "llm"
-            ? "Idea pool: LLM-dreamed daily by Gemma 4 (auto-refreshes every 24h)"
-            : "Idea pool: bootstrap fallback";
-
         promptDump.textContent =
           "=== SYSTEM ===\\n" + payload.promptPreview.system +
           "\\n\\n=== USER ===\\n" + payload.promptPreview.user;
@@ -557,11 +612,11 @@ export function renderHostShell(): string {
         currentPayload = payload;
         clearInterval(elapsedTimer);
         statElapsed.textContent = (payload.generationMs / 1000).toFixed(1) + "s";
-        document.title = payload.title + " — Ephemera #" + payload.incarnationNumber;
+        document.title = payload.title + " | Ephemera #" + payload.incarnationNumber;
         renderDrawer(payload);
         resetFossilButton();
         btnFossilize.disabled = !payload.canFossilize;
-        btnSave.disabled = false;
+        btnDownload.disabled = false;
         btnInfo.disabled = false;
         btnReroll.disabled = false;
         loading = false;
@@ -582,7 +637,7 @@ export function renderHostShell(): string {
         loading = true;
         btnReroll.disabled = true;
         btnFossilize.disabled = true;
-        btnSave.disabled = true;
+        btnDownload.disabled = true;
         resetFossilButton();
 
         stage.classList.remove("ready");
@@ -604,8 +659,7 @@ export function renderHostShell(): string {
 
         es.addEventListener("meta", function (ev) {
           var meta = JSON.parse(ev.data);
-          statIncarnation.textContent = "Incarnation #" + meta.incarnationNumber;
-          statPool.textContent = meta.seed.poolSource === "llm" ? "Pool: LLM-dreamed" : "Pool: bootstrap";
+          statIncarnation.textContent = "Scene #" + meta.incarnationNumber;
           codeFilename.textContent = meta.seed.id + ".html";
           codeModel.textContent = meta.model.replace(/^@cf\\/[^/]+\\//, "");
           setBriefStrip(meta.seed);
@@ -628,6 +682,7 @@ export function renderHostShell(): string {
 
         es.onerror = function () {
           if (!loading) return;
+          loading = false;
           es.close();
           activeSource = null;
           fetch("/api/generate", { cache: "no-store" })
@@ -638,7 +693,6 @@ export function renderHostShell(): string {
             .then(finishWithPayload)
             .catch(function (err) {
               clearInterval(elapsedTimer);
-              loading = false;
               btnReroll.disabled = false;
               liveCode.textContent = "Unable to generate right now (" + err.message + "). Click New to retry.";
             });
@@ -673,7 +727,7 @@ export function renderHostShell(): string {
           if (navigator.clipboard) {
             navigator.clipboard.writeText(fossilizedUrl).catch(function () {});
           }
-          showToast("Fossilized in Museum! Permalink copied: " + saved.url);
+          showToast("Kept in the Museum! Permalink copied: " + saved.url);
         } catch (err) {
           showToast("Could not fossilize (" + err.message + ")");
         } finally {
@@ -681,7 +735,7 @@ export function renderHostShell(): string {
         }
       });
 
-      btnSave.addEventListener("click", function () {
+      btnDownload.addEventListener("click", function () {
         if (!currentPayload) return;
         var blob = new Blob([currentPayload.html], { type: "text/html;charset=utf-8" });
         var link = document.createElement("a");

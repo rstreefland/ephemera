@@ -3,7 +3,7 @@ import type { AiChatCompletionResponse } from "./types.ts";
 /**
  * Strict CSP embedded inside every generated HTML document (and sent as an HTTP header
  * on /raw and /p/<id>/raw). Blocks all external network fetches, external images/scripts,
- * forms, plugins, and base-URI hijacking—enforcing 100% self-contained pages even inside
+ * forms, plugins, and base-URI hijacking to enforce 100% self-contained pages even inside
  * <iframe srcdoc>.
  */
 export const GENERATED_PAGE_META_CSP = [

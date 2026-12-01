@@ -1,5 +1,5 @@
-import { countPoolCombinations } from "./entropy.ts";
-import type { EntropyPool, FossilRecord, FossilSummary, GlobalStats } from "./types.ts";
+import { countStaticCombinations } from "./entropy.ts";
+import type { FossilRecord, FossilSummary, GlobalStats } from "./types.ts";
 
 function escapeHtml(value: string): string {
   return value
@@ -18,30 +18,32 @@ function formatDate(iso: string): string {
   }
 }
 
+function formatBillions(count: number): string {
+  if (count >= 1_000_000_000) {
+    return (count / 1_000_000_000).toFixed(1) + "B+";
+  }
+  return count.toLocaleString();
+}
+
 /**
- * Renders the Ephemera Fossil Museum (`/museum`):
- * Shows global incarnation counter, active idea pool status, and every visitor-fossilized specimen.
+ * Renders the Ephemera Fossil Museum (`/museum`) in Moonlit Paper Theater style.
  */
-export function renderMuseumPage(
-  fossils: FossilSummary[],
-  stats: GlobalStats,
-  pool: EntropyPool,
-): string {
-  const combos = countPoolCombinations(pool);
+export function renderMuseumPage(fossils: FossilSummary[], stats: GlobalStats): string {
+  const comboDisplay = formatBillions(countStaticCombinations());
 
   const cardsHtml =
     fossils.length === 0
       ? `<div class="empty">
-          <h2>The museum shelves are still empty.</h2>
-          <p>Roll a webpage on Ephemera and click <strong>&#128204; Fossilize</strong> when you discover a masterpiece worth preserving forever.</p>
+          <h2>The gallery scrolls are still blank.</h2>
+          <p>Visit Ephemera to watch a one-off webpage fold into light, then press <strong>Fossilize</strong> when you find one worth keeping forever.</p>
           <a class="btn primary" href="/">Conjure a Webpage &rarr;</a>
         </div>`
       : `<div class="grid">
           ${fossils
             .map((item) => {
-              return `<article class="card">
+              return `<article class="scroll-card">
                 <div class="card-top">
-                  <span class="incarnation">Incarnation #${item.incarnationNumber}</span>
+                  <span class="incarnation">Kept Scroll #${item.incarnationNumber}</span>
                   <span class="tag">${escapeHtml(item.id)}</span>
                 </div>
                 <h3><a href="/p/${encodeURIComponent(item.id)}">${escapeHtml(item.title)}</a></h3>
@@ -52,8 +54,8 @@ export function renderMuseumPage(
                   <span>${escapeHtml(formatDate(item.fossilizedAt))}</span>
                 </div>
                 <div class="card-actions">
-                  <a class="btn primary" href="/p/${encodeURIComponent(item.id)}">Open Fossil</a>
-                  <a class="btn" href="/p/${encodeURIComponent(item.id)}/raw" download="ephemera-${item.incarnationNumber}-${escapeHtml(item.id)}.html">&#8595; HTML</a>
+                  <a class="btn primary" href="/p/${encodeURIComponent(item.id)}">Open</a>
+                  <a class="btn" href="/p/${encodeURIComponent(item.id)}/raw" download="ephemera-${item.incarnationNumber}-${escapeHtml(item.id)}.html">&#8595; Download</a>
                 </div>
               </article>`;
             })
@@ -65,184 +67,258 @@ export function renderMuseumPage(
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Fossil Museum — Ephemera</title>
+<title>Fossil Museum | Ephemera</title>
 <style>
   :root {
-    --bg: #0b0c10;
-    --card: #131620;
-    --ink: #f4f4f6;
-    --muted: #989eb0;
-    --border: rgba(255, 255, 255, 0.12);
-    --mint: #34d399;
+    --sky-top: #141928;
+    --sky-bottom: #231f34;
+    --ink: #f6efe2;
+    --muted: #c2b9ce;
+    --lantern: #e6ad5e;
+    --scroll-bg: rgba(246, 239, 226, 0.07);
+    --border: rgba(246, 239, 226, 0.18);
   }
   * { box-sizing: border-box; }
   body {
     margin: 0;
     min-height: 100dvh;
     background:
-      radial-gradient(circle at 12% 10%, rgba(139, 108, 255, 0.16), transparent 36%),
-      radial-gradient(circle at 88% 12%, rgba(52, 211, 153, 0.12), transparent 36%),
-      var(--bg);
+      radial-gradient(circle at 16% 10%, rgba(230, 173, 94, 0.22), transparent 38%),
+      radial-gradient(circle at 86% 14%, rgba(160, 134, 196, 0.16), transparent 38%),
+      linear-gradient(170deg, var(--sky-top) 0%, var(--sky-bottom) 100%);
     color: var(--ink);
-    font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-    padding: clamp(20px, 4vw, 44px) 20px 64px;
+    font-family: Georgia, "Palatino Linotype", "Book Antiqua", Palatino, serif;
+    padding: clamp(24px, 4.5vw, 52px) 20px 72px;
+    position: relative;
+    overflow-x: hidden;
   }
-  .wrap { width: min(1080px, 100%); margin: 0 auto; }
+  .moon-ornament {
+    position: fixed;
+    right: clamp(16px, 4vw, 48px);
+    top: clamp(16px, 3vw, 36px);
+    width: 64px;
+    height: 64px;
+    opacity: 0.45;
+    pointer-events: none;
+    filter: drop-shadow(0 0 16px rgba(230, 173, 94, 0.35));
+  }
+  .wrap {
+    position: relative;
+    z-index: 2;
+    width: min(1060px, 100%);
+    margin: 0 auto;
+  }
   header {
     display: flex;
     flex-wrap: wrap;
     align-items: flex-end;
     justify-content: space-between;
-    gap: 16px;
-    padding-bottom: 22px;
+    gap: 18px;
+    padding-bottom: 24px;
     border-bottom: 1px solid var(--border);
-    margin-bottom: 24px;
+    margin-bottom: 26px;
   }
   .kicker {
     margin: 0 0 6px;
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    font-size: 11.5px;
-    letter-spacing: 0.12em;
+    font-size: 11px;
+    letter-spacing: 0.16em;
     text-transform: uppercase;
-    color: var(--mint);
+    color: var(--lantern);
   }
-  h1 { margin: 0; font-size: clamp(28px, 4.5vw, 42px); letter-spacing: -0.025em; }
-  .subtitle { margin: 8px 0 0; color: var(--muted); max-width: 560px; font-size: 15px; line-height: 1.5; }
+  h1 {
+    margin: 0;
+    font-size: clamp(30px, 4.5vw, 44px);
+    font-weight: 500;
+    letter-spacing: 0.01em;
+    color: #fbf5e8;
+  }
+  .subtitle {
+    margin: 10px 0 0;
+    color: var(--muted);
+    max-width: 610px;
+    font-size: 15px;
+    line-height: 1.6;
+  }
   .stats {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
     gap: 12px;
     margin-bottom: 28px;
   }
   .stat-card {
-    background: var(--card);
+    background: var(--scroll-bg);
     border: 1px solid var(--border);
     border-radius: 12px;
-    padding: 14px 16px;
+    padding: 15px 18px;
   }
   .stat-label {
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    font-size: 11px;
+    font-size: 10.5px;
     text-transform: uppercase;
-    letter-spacing: 0.08em;
-    color: var(--muted);
+    letter-spacing: 0.12em;
+    color: var(--lantern);
   }
   .stat-value {
-    font-size: 26px;
-    font-weight: 700;
-    margin-top: 4px;
-    letter-spacing: -0.02em;
+    font-size: 27px;
+    font-weight: 500;
+    margin-top: 5px;
+    color: #fbf5e8;
   }
-  .stat-note { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  .stat-note {
+    font-size: 12.5px;
+    color: var(--muted);
+    margin-top: 4px;
+  }
   .grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
     gap: 16px;
   }
-  .card {
-    background: var(--card);
+  .scroll-card {
+    background: var(--scroll-bg);
     border: 1px solid var(--border);
     border-radius: 14px;
-    padding: 18px;
+    padding: 19px;
     display: flex;
     flex-direction: column;
     gap: 10px;
+    transition: border-color 180ms ease, transform 180ms ease;
   }
-  .card-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .scroll-card:hover {
+    border-color: rgba(230, 173, 94, 0.55);
+    transform: translateY(-2px);
+  }
+  .card-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
   .incarnation {
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    font-size: 12px;
-    font-weight: 700;
-    color: var(--mint);
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--lantern);
   }
   .tag {
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    font-size: 11px;
-    padding: 3px 8px;
+    font-size: 10.5px;
+    padding: 2px 8px;
     border-radius: 999px;
-    background: rgba(255, 255, 255, 0.08);
-    color: #d6dae6;
+    background: rgba(246, 239, 226, 0.08);
+    color: #e4d9c5;
   }
-  .card h3 { margin: 0; font-size: 18px; line-height: 1.25; }
-  .card h3 a { color: var(--ink); text-decoration: none; }
-  .card h3 a:hover { text-decoration: underline; }
+  .scroll-card h3 {
+    margin: 0;
+    font-size: 19px;
+    font-weight: 500;
+    line-height: 1.3;
+  }
+  .scroll-card h3 a {
+    color: #fbf5e8;
+    text-decoration: none;
+  }
+  .scroll-card h3 a:hover {
+    color: var(--lantern);
+  }
   .snippet {
     margin: 0;
     font-size: 13px;
-    line-height: 1.45;
+    line-height: 1.5;
     color: var(--muted);
     display: -webkit-box;
     -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
     overflow: hidden;
   }
+  .snippet strong {
+    color: #e9dfcd;
+    font-weight: 600;
+  }
   .card-meta {
     margin-top: auto;
-    padding-top: 8px;
-    border-top: 1px solid rgba(255, 255, 255, 0.07);
+    padding-top: 9px;
+    border-top: 1px solid rgba(246, 239, 226, 0.1);
     display: flex;
     justify-content: space-between;
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    font-size: 11px;
+    font-size: 10.5px;
     color: var(--muted);
   }
-  .card-actions { display: flex; gap: 8px; margin-top: 4px; }
+  .card-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 4px;
+  }
   .btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 6px;
-    padding: 9px 14px;
+    padding: 8px 15px;
     border-radius: 999px;
-    border: 1px solid var(--border);
-    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(246, 239, 226, 0.28);
+    background: rgba(246, 239, 226, 0.06);
     color: var(--ink);
     text-decoration: none;
+    font-family: Georgia, "Palatino Linotype", serif;
     font-size: 12.5px;
-    font-weight: 600;
     cursor: pointer;
+    transition: background 140ms ease;
   }
-  .btn:hover { background: rgba(255, 255, 255, 0.12); }
-  .btn.primary { background: #fff; color: #0b0c10; border-color: #fff; }
-  .btn.primary:hover { background: #e8e9f2; }
+  .btn:hover { background: rgba(246, 239, 226, 0.14); }
+  .btn.primary {
+    background: var(--lantern);
+    color: #191624;
+    border-color: var(--lantern);
+    font-weight: 700;
+  }
+  .btn.primary:hover { background: #efb96d; }
   .empty {
     text-align: center;
-    padding: 56px 24px;
-    background: var(--card);
-    border: 1px dashed var(--border);
+    padding: 58px 24px;
+    background: var(--scroll-bg);
+    border: 1px dashed rgba(230, 173, 94, 0.35);
     border-radius: 16px;
   }
-  .empty p { color: var(--muted); max-width: 440px; margin: 10px auto 20px; line-height: 1.5; }
+  .empty h2 { margin: 0; font-weight: 500; color: #fbf5e8; }
+  .empty p { color: var(--muted); max-width: 460px; margin: 10px auto 22px; line-height: 1.6; }
 </style>
 </head>
 <body>
+  <svg class="moon-ornament" aria-hidden="true" viewBox="0 0 80 80">
+    <path d="M48 12A28 28 0 1 0 68 54A22 22 0 1 1 48 12Z" fill="#e6ad5e"/>
+  </svg>
+
   <div class="wrap">
     <header>
       <div>
-        <p class="kicker">Ephemera Archive &bull; Permanent KV Specimens</p>
+        <p class="kicker">Ephemera &middot; Moonlit Paper Archive</p>
         <h1>The Fossil Museum</h1>
         <p class="subtitle">
-          Most Ephemera webpages live for a single visit and vanish forever. These are the rare incarnations visitors chose to fossilize in amber.
+          Ephemera conjures a completely original, one-off webpage on the fly for every visit, then lets it vanish forever. This archive holds the rare incarnations visitors chose to fossilize so anyone can open or download them later.
         </p>
       </div>
-      <a class="btn primary" href="/">&#8635; Roll a Brand-New Page</a>
+      <a class="btn primary" href="/">&#8635; Conjure a New Page</a>
     </header>
 
     <section class="stats">
       <div class="stat-card">
-        <div class="stat-label">Incarnations Born</div>
+        <div class="stat-label">Scenes Born</div>
         <div class="stat-value">#${stats.totalIncarnations.toLocaleString()}</div>
-        <div class="stat-note">Global ephemeral pages generated</div>
+        <div class="stat-note">Ephemeral webpages conjured so far</div>
       </div>
       <div class="stat-card">
-        <div class="stat-label">Fossilized Specimens</div>
+        <div class="stat-label">Kept Scrolls</div>
         <div class="stat-value">${stats.totalFossilized}</div>
-        <div class="stat-note">${stats.kvEnabled ? "Persisted in Cloudflare KV" : "Local in-memory dev store"}</div>
+        <div class="stat-note">${stats.kvEnabled ? "Preserved in Cloudflare KV" : "Local in-memory dev store"}</div>
       </div>
       <div class="stat-card">
-        <div class="stat-label">Active Idea Pool</div>
-        <div class="stat-value">${pool.source === "llm" ? "LLM-Dreamed" : "Bootstrap"}</div>
-        <div class="stat-note">${combos.toLocaleString()} combinations in today&rsquo;s pool</div>
+        <div class="stat-label">Possible Worlds</div>
+        <div class="stat-value">${comboDisplay}</div>
+        <div class="stat-note">Combinatorial briefs + infinite palettes</div>
       </div>
     </section>
 
@@ -254,7 +330,7 @@ export function renderMuseumPage(
 
 /**
  * Renders a single permanently fossilized page (`/p/<id>`) inside a sandboxed iframe
- * with a Museum Plaque HUD.
+ * with a Moonlit Paper Theater plaque HUD.
  */
 export function renderFossilViewerPage(fossil: FossilRecord): string {
   const safeTitle = escapeHtml(fossil.title);
@@ -265,7 +341,7 @@ export function renderFossilViewerPage(fossil: FossilRecord): string {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${safeTitle} — Ephemera Fossil #${fossil.incarnationNumber}</title>
+<title>${safeTitle} | Ephemera Fossil #${fossil.incarnationNumber}</title>
 <style>
   * { box-sizing: border-box; }
   html, body {
@@ -274,9 +350,9 @@ export function renderFossilViewerPage(fossil: FossilRecord): string {
     width: 100%;
     height: 100%;
     overflow: hidden;
-    background: #090a0e;
-    color: #f4f4f6;
-    font-family: ui-sans-serif, system-ui, sans-serif;
+    background: #141928;
+    color: #f6efe2;
+    font-family: Georgia, "Palatino Linotype", serif;
   }
   iframe {
     position: fixed;
@@ -296,27 +372,27 @@ export function renderFossilViewerPage(fossil: FossilRecord): string {
     align-items: center;
     flex-wrap: wrap;
     gap: 5px;
-    padding: 5px;
+    padding: 5px 6px;
     border-radius: 999px;
-    background: rgba(15, 17, 24, 0.92);
-    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(20, 23, 38, 0.94);
+    border: 1px solid rgba(230, 173, 94, 0.45);
     backdrop-filter: blur(12px);
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.42);
+    box-shadow: 0 12px 32px rgba(8, 10, 20, 0.5);
   }
   .hud a, .hud button {
     appearance: none;
     border: 0;
     background: transparent;
-    color: #f4f4f6;
+    color: #f6efe2;
     text-decoration: none;
-    font: 500 12px/1 ui-sans-serif, system-ui, sans-serif;
-    padding: 8px 11px;
+    font: 500 12.5px/1 Georgia, "Palatino Linotype", serif;
+    padding: 8px 12px;
     border-radius: 999px;
     cursor: pointer;
     white-space: nowrap;
   }
-  .hud a:hover, .hud button:hover { background: rgba(255, 255, 255, 0.12); }
-  .hud a.primary { background: #fff; color: #090a0e; font-weight: 600; }
+  .hud a:hover, .hud button:hover { background: rgba(246, 239, 226, 0.12); }
+  .hud a.primary { background: #e6ad5e; color: #191624; font-weight: 700; }
   #plaque {
     position: fixed;
     right: 14px;
@@ -325,25 +401,27 @@ export function renderFossilViewerPage(fossil: FossilRecord): string {
     max-height: 70dvh;
     overflow: auto;
     z-index: 35;
-    background: rgba(13, 15, 22, 0.96);
-    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(20, 23, 38, 0.96);
+    border: 1px solid rgba(230, 173, 94, 0.42);
     border-radius: 14px;
-    padding: 16px;
+    padding: 18px;
     display: none;
-    font-size: 12.5px;
-    line-height: 1.5;
+    font-size: 13px;
+    line-height: 1.55;
   }
   #plaque.open { display: block; }
-  #plaque h2 { margin: 0 0 8px; font-size: 15px; }
+  #plaque h2 { margin: 0 0 8px; font-size: 16px; font-weight: 500; color: #fbf5e8; }
   .meta { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
   .chip {
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    font-size: 11px;
+    font-size: 10.5px;
     padding: 3px 8px;
-    border-radius: 6px;
-    background: rgba(255, 255, 255, 0.08);
+    border-radius: 999px;
+    background: rgba(246, 239, 226, 0.08);
+    border: 1px solid rgba(246, 239, 226, 0.14);
   }
-  p { margin: 6px 0; color: #c8cddb; }
+  p { margin: 6px 0; color: #d5ccdc; }
+  p strong { color: #e6ad5e; }
 </style>
 </head>
 <body>
@@ -356,7 +434,7 @@ export function renderFossilViewerPage(fossil: FossilRecord): string {
   ></iframe>
 
   <aside id="plaque" aria-label="Museum specimen plaque">
-    <h2>Fossilized Specimen #${fossil.incarnationNumber}</h2>
+    <h2>Kept Scroll #${fossil.incarnationNumber}</h2>
     <div class="meta">
       <span class="chip">seed: ${escapeHtml(fossil.id)}</span>
       <span class="chip">${escapeHtml(fossil.model.replace(/^@cf\/[^/]+\//, ""))}</span>
@@ -368,9 +446,9 @@ export function renderFossilViewerPage(fossil: FossilRecord): string {
   </aside>
 
   <nav class="hud" aria-label="Fossil viewer controls">
-    <a class="primary" href="/">&#8635; Roll Fresh</a>
+    <a class="primary" href="/">&#8635; New</a>
     <a href="/museum">&#127963; Museum</a>
-    <a href="/p/${encodeURIComponent(fossil.id)}/raw" download="ephemera-${fossil.incarnationNumber}-${escapeHtml(fossil.id)}.html">&#8595; Save</a>
+    <a href="/p/${encodeURIComponent(fossil.id)}/raw" download="ephemera-${fossil.incarnationNumber}-${escapeHtml(fossil.id)}.html">&#8595; Download</a>
     <button type="button" id="toggle-plaque">&#9432; Plaque #${fossil.incarnationNumber}</button>
   </nav>
 

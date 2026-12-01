@@ -10,8 +10,8 @@ function escapeHtml(value: string): string {
 }
 
 /**
- * Served gracefully when the free 10,000 neurons/day Workers AI quota is exhausted
- * or the model temporarily errors. Still fun and interactive on its own!
+ * Served gracefully in Moonlit Paper Theater style when the free 10,000 neurons/day
+ * Workers AI quota is exhausted or the model temporarily errors.
  */
 export function renderFallbackPage(seed: PageSeed, reason: string): string {
   const safeReason = escapeHtml(reason);
@@ -22,54 +22,58 @@ export function renderFallbackPage(seed: PageSeed, reason: string): string {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Resting Until 00:00 UTC — ${safeSeedId}</title>
+<title>Resting Until 00:00 UTC | ${safeSeedId}</title>
 <style>
   :root {
-    --bg: #f6f1e7;
-    --ink: #1b1917;
-    --muted: #675f56;
-    --accent: #d94e2a;
-    --card: #fffdf8;
+    --sky-top: #141928;
+    --sky-bottom: #231f34;
+    --paper: #f6efe2;
+    --paper-ink: #241f2d;
+    --ink: #f6efe2;
+    --muted: #c2b9ce;
+    --lantern: #e6ad5e;
   }
   * { box-sizing: border-box; }
   body {
     margin: 0;
     min-height: 100dvh;
     background:
-      radial-gradient(circle at 20% 18%, rgba(217, 78, 42, 0.14), transparent 42%),
-      radial-gradient(circle at 82% 76%, rgba(27, 25, 23, 0.08), transparent 45%),
-      var(--bg);
+      radial-gradient(circle at 20% 16%, rgba(230, 173, 94, 0.24), transparent 44%),
+      linear-gradient(170deg, var(--sky-top) 0%, var(--sky-bottom) 100%);
     color: var(--ink);
-    font-family: ui-serif, Georgia, Cambria, serif;
+    font-family: Georgia, "Palatino Linotype", serif;
     display: grid;
     place-items: center;
     padding: 24px 20px 88px;
   }
   main {
-    width: min(680px, 100%);
-    background: var(--card);
-    border: 2px solid var(--ink);
-    box-shadow: 8px 8px 0 var(--ink);
-    padding: clamp(22px, 4vw, 38px);
+    width: min(640px, 100%);
+    background: rgba(246, 239, 226, 0.07);
+    border: 1px solid rgba(230, 173, 94, 0.42);
+    border-radius: 16px;
+    padding: clamp(24px, 4vw, 40px);
+    box-shadow: 0 24px 60px rgba(8, 10, 20, 0.5);
   }
   .kicker {
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    font-size: 12px;
-    letter-spacing: 0.12em;
+    font-size: 11px;
+    letter-spacing: 0.14em;
     text-transform: uppercase;
-    color: var(--accent);
+    color: var(--lantern);
     margin: 0 0 10px;
   }
   h1 {
-    font-size: clamp(28px, 5vw, 44px);
-    line-height: 1.08;
-    margin: 0 0 14px;
+    font-size: clamp(26px, 4.5vw, 38px);
+    font-weight: 500;
+    line-height: 1.15;
+    margin: 0 0 12px;
+    color: #fbf5e8;
   }
   p {
     line-height: 1.6;
     color: var(--muted);
     margin: 0 0 18px;
-    font-size: 17px;
+    font-size: 15.5px;
   }
   .timer {
     display: flex;
@@ -77,60 +81,61 @@ export function renderFallbackPage(seed: PageSeed, reason: string): string {
     align-items: baseline;
     justify-content: space-between;
     gap: 12px;
-    padding: 16px 18px;
-    border: 1.5px dashed var(--ink);
-    background: var(--bg);
+    padding: 15px 18px;
+    border-radius: 10px;
+    border: 1px solid rgba(230, 173, 94, 0.35);
+    background: rgba(20, 23, 38, 0.55);
     margin-bottom: 22px;
   }
   .timer-label {
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    font-size: 12px;
+    font-size: 11px;
     text-transform: uppercase;
-    letter-spacing: 0.08em;
+    letter-spacing: 0.1em;
+    color: var(--lantern);
   }
   .timer-value {
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
     font-size: clamp(22px, 4vw, 30px);
     font-weight: 700;
-    color: var(--ink);
+    color: #fbf5e8;
   }
   .toy {
-    border-top: 1px solid rgba(27, 25, 23, 0.18);
+    border-top: 1px solid rgba(246, 239, 226, 0.14);
     padding-top: 20px;
   }
   .toy-title {
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    font-size: 12px;
+    font-size: 11px;
     text-transform: uppercase;
-    letter-spacing: 0.1em;
+    letter-spacing: 0.12em;
     margin: 0 0 10px;
-    color: var(--ink);
+    color: var(--lantern);
   }
   .oracle-box {
-    min-height: 82px;
+    min-height: 78px;
     display: flex;
     align-items: center;
     padding: 14px 16px;
-    background: #1b1917;
-    color: #f6f1e7;
-    font-size: 18px;
-    line-height: 1.45;
-    margin-bottom: 12px;
+    border-radius: 10px;
+    background: rgba(246, 239, 226, 0.94);
+    color: var(--paper-ink);
+    font-size: 16.5px;
+    line-height: 1.5;
+    margin-bottom: 14px;
   }
   button {
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-family: Georgia, "Palatino Linotype", serif;
     font-size: 13px;
-    font-weight: 600;
-    letter-spacing: 0.04em;
-    padding: 10px 16px;
-    border: 2px solid var(--ink);
-    background: var(--accent);
-    color: #fff;
+    font-weight: 700;
+    padding: 10px 18px;
+    border-radius: 999px;
+    border: 1px solid var(--lantern);
+    background: var(--lantern);
+    color: #191624;
     cursor: pointer;
-    box-shadow: 3px 3px 0 var(--ink);
-    transition: transform 0.1s ease;
   }
-  button:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--ink); }
+  button:hover { background: #efb96d; }
   footer {
     margin-top: 22px;
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -145,11 +150,10 @@ export function renderFallbackPage(seed: PageSeed, reason: string): string {
 </head>
 <body>
   <main>
-    <p class="kicker">Free-Tier AI Nap Mode &bull; Seed ${safeSeedId}</p>
-    <h1>The dream machine is recharging its neurons.</h1>
+    <p class="kicker">Moonlit Paper Theater &middot; Seed ${safeSeedId}</p>
+    <h1>The paper lantern is resting until midnight UTC.</h1>
     <p>
-      This site runs 100% on Cloudflare Workers AI&rsquo;s free daily allowance (10,000 Neurons/day, zero dollars spent).
-      We hit today&rsquo;s cap or ran into a brief hiccup, so the LLM is taking a breather until midnight UTC.
+      Ephemera runs entirely on Cloudflare Workers AI&rsquo;s free daily allowance (10,000 Neurons/day). Today&rsquo;s lantern oil has run low or hit a brief pause, and the theater reopens automatically at 00:00 UTC.
     </p>
     <div class="timer">
       <span class="timer-label">Next Free Neuron Reset (00:00 UTC)</span>
@@ -157,8 +161,8 @@ export function renderFallbackPage(seed: PageSeed, reason: string): string {
     </div>
     <section class="toy">
       <p class="toy-title">Offline Pocket Muse (Zero Neurons Used)</p>
-      <div class="oracle-box" id="muse">Click below to conjure a tiny webpage idea locally in your browser.</div>
-      <button type="button" id="roll-muse">Conjure Offline Idea</button>
+      <div class="oracle-box" id="muse">Click below to fold a tiny webpage daydream locally in your browser.</div>
+      <button type="button" id="roll-muse">Fold an Offline Idea</button>
     </section>
     <footer>
       <span>Status: ${safeReason}</span>
@@ -179,10 +183,10 @@ export function renderFallbackPage(seed: PageSeed, reason: string): string {
       updateCountdown();
       setInterval(updateCountdown, 1000);
 
-      var styles = ["Swiss grid", "1997 GeoCities", "Blueprint schematic", "Art Deco playbill", "Risograph zine", "CRT terminal"];
+      var styles = ["Swiss grid", "1997 GeoCities", "Blueprint schematic", "Art Deco playbill", "Risograph zine", "Moonlit woodblock"];
       var topics = [
         "a museum of forgotten hotel keycards",
-        "an enterprise dashboard for migrating geese",
+        "a departure board for midnight ferries crossing a sea of clouds",
         "a weather report for a floating Victorian teapot",
         "a secret society of polite raccoons",
         "an interactive synthesizer tuned to rain on tin roofs",
@@ -191,7 +195,7 @@ export function renderFallbackPage(seed: PageSeed, reason: string): string {
       var twists = [
         "with a button that flips gravity",
         "with an absurdly formal certification stamper",
-        "with live ASCII barometric telemetry",
+        "with live barometric telemetry",
         "with a 3-card daily oblique oracle",
         "with a playable clicker for collecting rare clouds"
       ];

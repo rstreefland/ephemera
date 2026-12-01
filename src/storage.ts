@@ -1,6 +1,5 @@
 import { SEED_ID_PATTERN } from "./entropy.ts";
 import type {
-  EntropyPool,
   Env,
   EphemeralPageRecord,
   FossilRecord,
@@ -11,13 +10,11 @@ import type {
 
 const KEY_INCARNATION_COUNT = "meta:incarnation_count";
 const KEY_MUSEUM_INDEX = "museum:index";
-const KEY_POOL_CURRENT = "pool:current";
 const KEY_FOSSIL_PREFIX = "fossil:";
 const KEY_EPHEMERAL_PREFIX = "ephemeral:";
 
 const MAX_MUSEUM_INDEX = 100;
 const EPHEMERAL_TTL_SECONDS = 60 * 60; // 1 hour window to fossilize a newly generated page
-const POOL_TTL_SECONDS = 24 * 60 * 60; // 24 hours
 
 interface MemoryEntry {
   value: string;
@@ -92,7 +89,7 @@ export async function getGlobalStats(env: Env): Promise<GlobalStats> {
 
 /**
  * Temporarily stores the server-generated page (1h TTL) so `POST /api/fossilize`
- * can promote it purely by ID—never accepting untrusted HTML from the client.
+ * can promote it purely by ID, never accepting untrusted HTML from the client.
  */
 export async function saveEphemeralPage(env: Env, record: EphemeralPageRecord): Promise<void> {
   const store = getStore(env);
@@ -178,16 +175,4 @@ export async function getFossil(env: Env, id: string): Promise<FossilRecord | nu
 export async function listMuseumFossils(env: Env): Promise<FossilSummary[]> {
   const store = getStore(env);
   return safeJsonParse<FossilSummary[]>(await store.get(KEY_MUSEUM_INDEX)) ?? [];
-}
-
-export async function getCachedPool(env: Env): Promise<EntropyPool | null> {
-  const store = getStore(env);
-  return safeJsonParse<EntropyPool>(await store.get(KEY_POOL_CURRENT));
-}
-
-export async function saveCachedPool(env: Env, pool: EntropyPool): Promise<void> {
-  const store = getStore(env);
-  await store.put(KEY_POOL_CURRENT, JSON.stringify(pool), {
-    expirationTtl: POOL_TTL_SECONDS,
-  });
 }
