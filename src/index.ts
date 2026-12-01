@@ -7,11 +7,12 @@ import {
   sanitizeGeneratedHtml,
 } from "./html.ts";
 import { renderFossilViewerPage, renderMuseumPage } from "./museum.ts";
-import { getEntropyPool } from "./pool.ts";
+import { BOOTSTRAP_POOL, getEntropyPool } from "./pool.ts";
 import { buildGenerationMessages, buildUserPrompt, WEBPAGE_SYSTEM_PROMPT } from "./prompt.ts";
 import { renderHostShell } from "./shell.ts";
 import {
   fossilizeById,
+  getCachedPool,
   getFossil,
   getGlobalStats,
   isKvEnabled,
@@ -487,9 +488,9 @@ export default {
       );
     }
 
-    // Inspect active LLM-dreamed idea pool (zero AI calls when cached)
+    // Inspect active idea pool (pure KV read — never calls Workers AI)
     if (pathname === "/api/pool") {
-      const pool = await getEntropyPool(env);
+      const pool = (await getCachedPool(env)) ?? BOOTSTRAP_POOL;
       return Response.json(
         {
           ...pool,
@@ -499,13 +500,14 @@ export default {
       );
     }
 
-    // Fossil Museum JSON API & HTML Gallery
+    // Fossil Museum JSON API & HTML Gallery (pure KV reads — never calls Workers AI)
     if (pathname === "/api/museum") {
-      const [fossils, stats, pool] = await Promise.all([
+      const [fossils, stats, cachedPool] = await Promise.all([
         listMuseumFossils(env),
         getGlobalStats(env),
-        getEntropyPool(env),
+        getCachedPool(env),
       ]);
+      const pool = cachedPool ?? BOOTSTRAP_POOL;
       return Response.json(
         {
           stats,
@@ -522,11 +524,12 @@ export default {
     }
 
     if (pathname === "/museum") {
-      const [fossils, stats, pool] = await Promise.all([
+      const [fossils, stats, cachedPool] = await Promise.all([
         listMuseumFossils(env),
         getGlobalStats(env),
-        getEntropyPool(env),
+        getCachedPool(env),
       ]);
+      const pool = cachedPool ?? BOOTSTRAP_POOL;
       return new Response(renderMuseumPage(fossils, stats, pool), {
         headers: {
           ...BASE_SECURITY_HEADERS,

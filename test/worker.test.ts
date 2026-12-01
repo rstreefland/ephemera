@@ -436,3 +436,28 @@ test("Quota errors sanitize internal messages, disable fossilize, and rate limit
   }
   assert.equal(got429, true, "expected rate limiter to return 429 after burst");
 });
+
+test("Museum and pool read endpoints never call Workers AI even on cold KV", async () => {
+  const kv = createMockKv();
+  let aiCalls = 0;
+  const env: Env = {
+    EPHEMERA_KV: kv,
+    AI: {
+      async run() {
+        aiCalls += 1;
+        return { response: SAMPLE_LLM_POOL_JSON };
+      },
+    },
+  };
+
+  const [museumRes, museumApiRes, poolRes] = await Promise.all([
+    worker.fetch(new Request("https://ephemera.workers.dev/museum"), env),
+    worker.fetch(new Request("https://ephemera.workers.dev/api/museum"), env),
+    worker.fetch(new Request("https://ephemera.workers.dev/api/pool"), env),
+  ]);
+
+  assert.equal(museumRes.status, 200);
+  assert.equal(museumApiRes.status, 200);
+  assert.equal(poolRes.status, 200);
+  assert.equal(aiCalls, 0, "read-only museum/pool routes must never trigger LLM calls");
+});
