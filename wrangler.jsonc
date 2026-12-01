@@ -24,7 +24,7 @@
     // Google Gemma 4 26B-A4B MoE on Cloudflare Workers AI
     // (~61 Neurons per ~2k-token page => ~130-165 free pages/day inside 10,000 Neurons/day)
     "AI_MODEL": "@cf/google/gemma-4-26b-a4b-it",
-    // Hard output token cap to keep pages crisp, fast, and neuron-friendly
-    "MAX_TOKENS": "2600"
+    // Output token ceiling (with thinking disabled, pages finish naturally around ~1.8-2.4k tokens without truncating)
+    "MAX_TOKENS": "3400"
   }
 }

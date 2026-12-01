@@ -127,8 +127,9 @@ test("getEntropyPool caches LLM pool in KV so subsequent visits cost 0 extra neu
   const env: Env = {
     EPHEMERA_KV: kv,
     AI: {
-      async run() {
+      async run(_model, options) {
         aiCalls += 1;
+        assert.equal(options.chat_template_kwargs?.enable_thinking, false);
         return { response: SAMPLE_LLM_POOL_JSON };
       },
     },
@@ -355,6 +356,7 @@ test("GET /api/stream streams Gemma 4 chunks and emits hardened HTML + security 
       async run(model, options) {
         assert.equal(model, "@cf/google/gemma-4-26b-a4b-it");
         assert.equal(options.stream, true);
+        assert.equal(options.chat_template_kwargs?.enable_thinking, false);
         return createSseStream([
           `data: ${JSON.stringify({ response: SAMPLE_VALID_HTML.slice(0, 140) })}\n\n`,
           `data: ${JSON.stringify({ response: SAMPLE_VALID_HTML.slice(140) })}\n\n`,

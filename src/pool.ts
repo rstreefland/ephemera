@@ -218,6 +218,7 @@ export async function getEntropyPool(
     max_tokens: 1400,
     temperature: 1.0,
     top_p: 0.95,
+    chat_template_kwargs: { enable_thinking: false },
   };
 
   try {

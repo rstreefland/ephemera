@@ -9,6 +9,9 @@ export interface AiRunOptions {
   temperature?: number;
   top_p?: number;
   stream?: boolean;
+  chat_template_kwargs?: {
+    enable_thinking?: boolean;
+  };
 }
 
 export interface AiChatCompletionResponse {

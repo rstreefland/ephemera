@@ -12,7 +12,8 @@ STRICT OUTPUT RULES:
 - NEVER wrap your output in markdown code fences (\`\`\`html) and NEVER include commentary, explanations, or <think> tags.
 - 100% SELF-CONTAINED: Put all CSS inside a single <style> tag and all JS inside a single <script> tag.
 - ZERO EXTERNAL RESOURCES: Do NOT link to external stylesheets, Google Fonts, CDNs, scripts, iframes, or external image URLs (no https:// links for assets or forms). Use system font stacks, CSS patterns/gradients, Canvas, Web Audio API, and inline <svg> artwork instead.
-- RESPONSIVE & COMPLETE: Must look great on both desktop and mobile viewports (include <meta name="viewport" content="width=device-width, initial-scale=1">). Keep the entire HTML file tight, clean, and well-structured so you always finish cleanly with </html>.
+- RESPONSIVE & COMPLETE: Must look great on both desktop and mobile viewports (include <meta name="viewport" content="width=device-width, initial-scale=1">).
+- CONCISE, FAST-STREAMING CODE: Keep the entire HTML file tight and punchy (~4,500–6,500 characters total) with minimal indentation and ZERO code comments so it streams rapidly and always finishes cleanly with </html>.
 
 DESIGN & CRAFT RULES:
 - Commit 100% to the assigned aesthetic, color palette, layout, typography, and voice — do NOT fall back to generic dark-purple SaaS templates or cliché "Welcome to the future of AI" copy.

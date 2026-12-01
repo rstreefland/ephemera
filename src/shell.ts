@@ -558,7 +558,6 @@ export function renderHostShell(): string {
         clearInterval(elapsedTimer);
         statElapsed.textContent = (payload.generationMs / 1000).toFixed(1) + "s";
         document.title = payload.title + " — Ephemera #" + payload.incarnationNumber;
-        stage.srcdoc = payload.html;
         renderDrawer(payload);
         resetFossilButton();
         btnFossilize.disabled = !payload.canFossilize;
@@ -571,6 +570,7 @@ export function renderHostShell(): string {
           stage.classList.add("ready");
           ctor.classList.add("hidden");
         };
+        stage.srcdoc = payload.html;
       }
 
       function startStream() {

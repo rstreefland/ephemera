@@ -29,7 +29,7 @@ import type {
 } from "./types.ts";
 
 const DEFAULT_MODEL = "@cf/google/gemma-4-26b-a4b-it";
-const DEFAULT_MAX_TOKENS = 2600;
+const DEFAULT_MAX_TOKENS = 3400;
 
 /**
  * Security headers applied to Ephemera's own HTML shells (/, /museum, /p/<id>).
@@ -90,7 +90,7 @@ function parseMaxTokens(raw?: string): number {
   if (!Number.isFinite(parsed)) {
     return DEFAULT_MAX_TOKENS;
   }
-  return Math.min(3500, Math.max(800, parsed));
+  return Math.min(4096, Math.max(800, parsed));
 }
 
 function isPrefetchRequest(request: Request): boolean {
@@ -158,6 +158,9 @@ function buildAiOptions(
     temperature: 0.95,
     top_p: 0.95,
     stream,
+    // Disable Gemma 4's default thinking mode so 100% of tokens and latency go
+    // straight into streaming complete HTML/CSS/JS instead of hidden reasoning.
+    chat_template_kwargs: { enable_thinking: false },
   };
 }
 
