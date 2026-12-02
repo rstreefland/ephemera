@@ -53,7 +53,7 @@ const BASE_SECURITY_HEADERS: Record<string, string> = {
   "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=()",
 };
 
-// Moonlit Paper Theater crescent moon favicon
+// Moonlit Paper Theatre crescent moon favicon
 const FAVICON_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="#141928"/><path d="M38 12A20 20 0 1 0 52 44A15 15 0 1 1 38 12Z" fill="#e6ad5e"/></svg>`;
 
 // Lightweight best-effort per-isolate rate limiter
@@ -349,8 +349,8 @@ async function handleFossilizeRequest(request: Request, url: URL, env: Env): Pro
     return Response.json({ error: "Cross-origin requests are not allowed" }, { status: 403 });
   }
 
-  if (!checkRateLimit(request, "fossilize", MAX_FOSSILIZE_PER_MIN)) {
-    return Response.json({ error: "Too many fossilize requests" }, { status: 429 });
+  if (!checkRateLimit(request, "fossilise", MAX_FOSSILIZE_PER_MIN)) {
+    return Response.json({ error: "Too many fossilise requests" }, { status: 429 });
   }
 
   let body: { id?: unknown };
@@ -367,7 +367,7 @@ async function handleFossilizeRequest(request: Request, url: URL, env: Env): Pro
   const promoted = await fossilizeById(env, body.id);
   if (!promoted) {
     return Response.json(
-      { error: "Page not found or expired; only recently generated pages can be fossilized" },
+      { error: "Page not found or expired; only recently generated pages can be fossilised" },
       { status: 404 },
     );
   }
@@ -399,7 +399,7 @@ export default {
     }
 
     if (request.method === "POST") {
-      if (pathname === "/api/fossilize") {
+      if (pathname === "/api/fossilise" || pathname === "/api/fossilize") {
         return handleFossilizeRequest(request, url, env);
       }
       return new Response("Method Not Allowed", { status: 405 });

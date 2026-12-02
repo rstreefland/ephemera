@@ -154,7 +154,8 @@ test("Query params (?theme, ?parent, ?twist) are completely ignored (zero prompt
 
   const seed = rollPageSeed();
   const msgs = buildGenerationMessages(seed);
-  assert.ok(msgs[0].content.includes("Never use em-dashes"));
+  assert.ok(msgs[0].content.includes("UK English"));
+  assert.ok(msgs[0].content.includes("never use em-dashes"));
   assert.ok(msgs[1].content.includes(seed.archetype));
 });
 
@@ -283,7 +284,9 @@ test("GET /api/stream streams Gemma 4 chunks and Moonlit shell has Download butt
   assert.equal(shellRes.headers.get("x-frame-options"), "DENY");
   assert.ok(shellRes.headers.get("content-security-policy")?.includes("frame-ancestors 'none'"));
   const shellHtml = await shellRes.text();
-  assert.ok(shellHtml.includes("Moonlit Paper Theater"));
+  assert.ok(shellHtml.includes("Moonlit Paper Theatre"));
+  assert.ok(shellHtml.includes("Dreaming up a new webpage..."));
+  assert.ok(shellHtml.includes("Fossilise"));
   assert.ok(shellHtml.includes("Download"));
   assert.ok(!shellHtml.includes("\u2014"));
   assert.ok(!shellHtml.includes("Mutate"));

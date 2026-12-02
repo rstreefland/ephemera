@@ -26,7 +26,7 @@ function formatBillions(count: number): string {
 }
 
 /**
- * Renders the Ephemera Fossil Museum (`/museum`) in Moonlit Paper Theater style.
+ * Renders the Ephemera Fossil Museum (`/museum`) in Moonlit Paper Theatre style.
  */
 export function renderMuseumPage(fossils: FossilSummary[], stats: GlobalStats): string {
   const comboDisplay = formatBillions(countStaticCombinations());
@@ -35,8 +35,8 @@ export function renderMuseumPage(fossils: FossilSummary[], stats: GlobalStats): 
     fossils.length === 0
       ? `<div class="empty">
           <h2>The gallery scrolls are still blank.</h2>
-          <p>Visit Ephemera to watch a one-off webpage fold into light, then press <strong>Fossilize</strong> when you find one worth keeping forever.</p>
-          <a class="btn primary" href="/">Conjure a Webpage &rarr;</a>
+          <p>Visit Ephemera to dream up a one-off webpage, then press <strong>Fossilise</strong> when you find one worth keeping forever.</p>
+          <a class="btn primary" href="/">Dream Up a Webpage &rarr;</a>
         </div>`
       : `<div class="grid">
           ${fossils
@@ -63,7 +63,7 @@ export function renderMuseumPage(fossils: FossilSummary[], stats: GlobalStats): 
         </div>`;
 
   return `<!DOCTYPE html>
-<html lang="en">
+<html lang="en-GB">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -298,10 +298,10 @@ export function renderMuseumPage(fossils: FossilSummary[], stats: GlobalStats): 
         <p class="kicker">Ephemera &middot; Moonlit Paper Archive</p>
         <h1>The Fossil Museum</h1>
         <p class="subtitle">
-          Ephemera conjures a completely original, one-off webpage on the fly for every visit, then lets it vanish forever. This archive holds the rare incarnations visitors chose to fossilize so anyone can open or download them later.
+          Every visit asks an LLM to code an original, self-contained webpage on the fly, then lets it vanish forever. This archive holds the rare incarnations visitors chose to fossilise so anyone can open or download them later.
         </p>
       </div>
-      <a class="btn primary" href="/">&#8635; Conjure a New Page</a>
+      <a class="btn primary" href="/">&#8635; Dream Up a New Page</a>
     </header>
 
     <section class="stats">
@@ -329,15 +329,15 @@ export function renderMuseumPage(fossils: FossilSummary[], stats: GlobalStats): 
 }
 
 /**
- * Renders a single permanently fossilized page (`/p/<id>`) inside a sandboxed iframe
- * with a Moonlit Paper Theater plaque HUD.
+ * Renders a single permanently fossilised page (`/p/<id>`) inside a sandboxed iframe
+ * with a Moonlit Paper Theatre plaque HUD.
  */
 export function renderFossilViewerPage(fossil: FossilRecord): string {
   const safeTitle = escapeHtml(fossil.title);
   const srcdocAttr = escapeHtml(fossil.html);
 
   return `<!DOCTYPE html>
-<html lang="en">
+<html lang="en-GB">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">

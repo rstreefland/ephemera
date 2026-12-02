@@ -1,11 +1,11 @@
 /**
  * Ephemera Host Shell served on `/`.
- * Theme: Moonlit Paper Theater (deep indigo night sky, warm shoji lantern glow,
- * mulberry paper scroll for live streaming code, crescent moon & paper-cut silhouettes).
+ * Theme: Moonlit Paper Theatre (deep indigo night sky, warm lantern amber accents,
+ * dark syntax-highlighted live coding terminal, crescent moon & paper-cut silhouettes).
  */
 export function renderHostShell(): string {
   return `<!DOCTYPE html>
-<html lang="en">
+<html lang="en-GB">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -14,15 +14,13 @@ export function renderHostShell(): string {
   :root {
     --sky-top: #141928;
     --sky-bottom: #231f34;
-    --paper: #f6efe2;
-    --paper-ink: #241f2d;
     --ink: #f6efe2;
     --muted: #c2b9ce;
     --lantern: #e6ad5e;
-    --lantern-soft: rgba(230, 173, 94, 0.2);
     --scroll-bg: rgba(246, 239, 226, 0.07);
     --border: rgba(246, 239, 226, 0.18);
-    --panel-bg: rgba(20, 23, 38, 0.94);
+    --panel-bg: rgba(18, 21, 35, 0.94);
+    --term-bg: rgba(9, 11, 20, 0.94);
     --sage: #8fd1b5;
   }
   * { box-sizing: border-box; }
@@ -52,7 +50,7 @@ export function renderHostShell(): string {
     opacity: 1;
   }
 
-  /* Moonlit Paper Theater Live Stage */
+  /* Moonlit Paper Theatre Live Stage */
   #constructor {
     position: fixed;
     inset: 0;
@@ -61,8 +59,8 @@ export function renderHostShell(): string {
     flex-direction: column;
     padding: clamp(16px, 3.2vw, 32px) clamp(16px, 3.2vw, 32px) 84px;
     background:
-      radial-gradient(circle at 18% 12%, rgba(230, 173, 94, 0.24), transparent 42%),
-      radial-gradient(circle at 86% 16%, rgba(160, 134, 196, 0.16), transparent 40%),
+      radial-gradient(circle at 18% 12%, rgba(230, 173, 94, 0.22), transparent 42%),
+      radial-gradient(circle at 86% 16%, rgba(160, 134, 196, 0.15), transparent 40%),
       linear-gradient(170deg, var(--sky-top) 0%, var(--sky-bottom) 100%);
     transition: opacity 360ms ease, visibility 360ms ease;
     overflow: hidden;
@@ -73,7 +71,7 @@ export function renderHostShell(): string {
     pointer-events: none;
   }
 
-  .theater-sky {
+  .theatre-sky {
     position: absolute;
     inset: 0;
     pointer-events: none;
@@ -199,35 +197,45 @@ export function renderHostShell(): string {
     margin-bottom: 3px;
   }
 
-  /* Shoji Paper Lantern Code Scroll */
-  .shoji-frame {
+  /* Dark Midnight Syntax-Highlighted Terminal */
+  .terminal-window {
     flex: 1;
     min-height: 0;
     display: flex;
     flex-direction: column;
     border-radius: 12px;
-    border: 1px solid rgba(230, 173, 94, 0.42);
-    background: rgba(246, 239, 226, 0.94);
+    border: 1px solid rgba(230, 173, 94, 0.36);
+    background: var(--term-bg);
     box-shadow:
-      0 22px 60px rgba(8, 10, 20, 0.55),
-      0 0 42px rgba(230, 173, 94, 0.12);
+      0 24px 60px rgba(6, 8, 16, 0.62),
+      0 0 36px rgba(230, 173, 94, 0.08);
     overflow: hidden;
   }
-  .shoji-bar {
+  .terminal-bar {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 8px 14px;
-    border-bottom: 1px solid rgba(36, 31, 45, 0.14);
-    background: rgba(230, 173, 94, 0.14);
+    padding: 9px 14px;
+    border-bottom: 1px solid rgba(246, 239, 226, 0.1);
+    background: rgba(246, 239, 226, 0.04);
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
     font-size: 11px;
-    color: #5d4f43;
+    color: var(--muted);
   }
-  .shoji-label {
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
+  .term-dots {
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
   }
+  .term-dots span {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: rgba(246, 239, 226, 0.22);
+  }
+  .term-dots span:nth-child(1) { background: #d9786c; }
+  .term-dots span:nth-child(2) { background: #e6ad5e; }
+  .term-dots span:nth-child(3) { background: #8fd1b5; }
 
   #live-code {
     flex: 1;
@@ -236,17 +244,25 @@ export function renderHostShell(): string {
     overflow: auto;
     font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     font-size: 12px;
-    line-height: 1.55;
-    color: var(--paper-ink);
+    line-height: 1.58;
+    color: #ebe4d6;
     white-space: pre-wrap;
     word-break: break-word;
   }
   #live-code::after {
     content: "\\258B";
-    color: #c27824;
+    color: var(--lantern);
     animation: blink 750ms steps(2) infinite;
   }
   @keyframes blink { 50% { opacity: 0; } }
+
+  /* Syntax Highlighting Tokens */
+  .tok-tag { color: #e6ad5e; }
+  .tok-attr { color: #bda8f5; }
+  .tok-str { color: #8fd1b5; }
+  .tok-punct { color: #8b859c; }
+  .tok-prop { color: #91c6e8; }
+  .tok-num { color: #f2a08c; }
 
   /* Floating Moonlit HUD */
   .hud {
@@ -295,7 +311,7 @@ export function renderHostShell(): string {
     font-weight: 700;
   }
   .hud button.primary:hover:not(:disabled) { background: #efb96d; }
-  .hud button.fossilized {
+  .hud button.fossilised {
     background: rgba(143, 209, 181, 0.18);
     color: #c2f0dc;
     border: 1px solid rgba(143, 209, 181, 0.4);
@@ -434,7 +450,7 @@ export function renderHostShell(): string {
   ></iframe>
 
   <section id="constructor" role="status" aria-live="polite">
-    <div class="theater-sky" aria-hidden="true">
+    <div class="theatre-sky" aria-hidden="true">
       <svg class="moon-svg" viewBox="0 0 80 80">
         <path d="M48 12A28 28 0 1 0 68 54A22 22 0 1 1 48 12Z" fill="#e6ad5e"/>
         <circle cx="20" cy="20" r="1.4" fill="#f6efe2" opacity="0.7"/>
@@ -450,10 +466,10 @@ export function renderHostShell(): string {
     <div class="ctor-shell">
       <header class="ctor-header">
         <div>
-          <p class="kicker"><span class="lantern-dot" aria-hidden="true"></span>Ephemera &middot; Moonlit Paper Theater</p>
-          <h1 class="ctor-title">Folding a new webpage into light&hellip;</h1>
+          <p class="kicker"><span class="lantern-dot" aria-hidden="true"></span>Ephemera &middot; Moonlit Paper Theatre</p>
+          <h1 class="ctor-title">Dreaming up a new webpage...</h1>
           <p class="ctor-intro">
-            Every visit asks an AI to dream up and hand-code a completely original, self-contained webpage on the fly. When you roll again it vanishes forever, unless you fossilize it in the Museum.
+            Every visit asks an LLM to code an original, self-contained webpage on the fly. When you roll again it is lost forever, unless you fossilise it in the Museum.
           </p>
         </div>
         <div class="ctor-stats">
@@ -464,14 +480,15 @@ export function renderHostShell(): string {
       </header>
 
       <div class="brief-strip" id="brief-strip">
-        <div class="brief-pill"><strong>Concept</strong>Rolling creative coordinates&hellip;</div>
-        <div class="brief-pill"><strong>Aesthetic</strong>Choosing visual craft&hellip;</div>
+        <div class="brief-pill"><strong>Concept</strong>Choosing creative coordinates&hellip;</div>
+        <div class="brief-pill"><strong>Aesthetic</strong>Selecting visual craft&hellip;</div>
         <div class="brief-pill"><strong>Interactive Twist</strong>Preparing pocket toy&hellip;</div>
       </div>
 
-      <div class="shoji-frame">
-        <div class="shoji-bar">
-          <span class="shoji-label" id="code-filename">lantern-scroll.html</span>
+      <div class="terminal-window">
+        <div class="terminal-bar">
+          <span class="term-dots" aria-hidden="true"><span></span><span></span><span></span></span>
+          <span id="code-filename">live-stream.html</span>
           <span id="code-model">Gemma 4 &middot; Cloudflare Workers AI</span>
         </div>
         <pre id="live-code">Warming the lantern and connecting to the live stream...</pre>
@@ -486,7 +503,7 @@ export function renderHostShell(): string {
       <button type="button" class="close-btn" id="close-drawer" aria-label="Close details">&times;</button>
     </h2>
     <p class="drawer-about">
-      Ephemera creates a one-of-a-kind webpage for every single visit. Keep this one forever by clicking Fossilize, or download its standalone HTML file.
+      Ephemera creates a one-of-a-kind webpage for every single visit. Keep this one forever by clicking Fossilise, or download its standalone HTML file.
     </p>
     <div class="meta-row" id="meta-chips"></div>
     <ul class="brief-list" id="brief-list"></ul>
@@ -499,8 +516,8 @@ export function renderHostShell(): string {
   <div id="toast" role="status" aria-live="polite"></div>
 
   <nav class="hud" aria-label="Ephemera controls">
-    <button type="button" class="primary" id="btn-reroll" title="Conjure a brand-new webpage (shortcut: R)">&#8635; New</button>
-    <button type="button" id="btn-fossilize" title="Preserve this webpage forever in the Fossil Museum" disabled>&#128204; Fossilize</button>
+    <button type="button" class="primary" id="btn-reroll" title="Dream up a brand-new webpage (shortcut: R)">&#8635; New</button>
+    <button type="button" id="btn-fossilise" title="Preserve this webpage forever in the Fossil Museum" disabled>&#128204; Fossilise</button>
     <a href="/museum" title="Visit the Fossil Museum">&#127963; Museum</a>
     <button type="button" id="btn-download" title="Download standalone HTML file" disabled>&#8595; Download</button>
     <button type="button" id="btn-info" title="Inspect seed &amp; prompt" disabled>&#9432; Seed</button>
@@ -519,7 +536,7 @@ export function renderHostShell(): string {
       var liveCode = document.getElementById("live-code");
 
       var btnReroll = document.getElementById("btn-reroll");
-      var btnFossilize = document.getElementById("btn-fossilize");
+      var btnFossilise = document.getElementById("btn-fossilise");
       var btnDownload = document.getElementById("btn-download");
       var btnInfo = document.getElementById("btn-info");
 
@@ -534,8 +551,38 @@ export function renderHostShell(): string {
       var activeSource = null;
       var elapsedTimer = null;
       var toastTimer = null;
+      var renderFrame = null;
       var loading = false;
-      var fossilizedUrl = null;
+      var fossilisedUrl = null;
+
+      function escapeHtml(str) {
+        return str
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function highlightCode(raw) {
+        var escaped = escapeHtml(raw);
+        // Highlight HTML tags, attributes, and quoted attribute values
+        escaped = escaped.replace(
+          /(&lt;\\/?)([a-zA-Z0-9!-]+)([\\s\\S]*?)(&gt;)/g,
+          function (_m, open, tag, attrs, close) {
+            var hiAttrs = attrs.replace(
+              /([a-zA-Z0-9_-]+)(=)(&quot;[^&]*?&quot;|'[^']*?')/g,
+              '<span class="tok-attr">$1</span><span class="tok-punct">$2</span><span class="tok-str">$3</span>'
+            );
+            return '<span class="tok-punct">' + open + '</span><span class="tok-tag">' + tag + '</span>' + hiAttrs + '<span class="tok-punct">' + close + '</span>';
+          }
+        );
+        // Highlight hex colour codes & CSS properties in remaining lines
+        escaped = escaped.replace(
+          /(#[0-9a-fA-F]{3,8}\\b|\\b\\d+(?:\\.\\d+)?(?:px|rem|em|vw|vh|%|s|ms)\\b)/g,
+          '<span class="tok-num">$1</span>'
+        );
+        return escaped;
+      }
 
       function showToast(msg) {
         toastEl.textContent = msg;
@@ -582,7 +629,7 @@ export function renderHostShell(): string {
         var rows = [
           ["Concept", payload.seed.archetype],
           ["Aesthetic", payload.seed.aesthetic],
-          ["Palette", payload.seed.palette],
+          ["Colour Palette", payload.seed.palette],
           ["Interactive Twist", payload.seed.interactiveTwist],
           ["Voice", payload.seed.voice]
         ];
@@ -603,9 +650,9 @@ export function renderHostShell(): string {
       }
 
       function resetFossilButton() {
-        fossilizedUrl = null;
-        btnFossilize.classList.remove("fossilized");
-        btnFossilize.innerHTML = "&#128204; Fossilize";
+        fossilisedUrl = null;
+        btnFossilise.classList.remove("fossilised");
+        btnFossilise.innerHTML = "&#128204; Fossilise";
       }
 
       function finishWithPayload(payload) {
@@ -615,7 +662,7 @@ export function renderHostShell(): string {
         document.title = payload.title + " | Ephemera #" + payload.incarnationNumber;
         renderDrawer(payload);
         resetFossilButton();
-        btnFossilize.disabled = !payload.canFossilize;
+        btnFossilise.disabled = !payload.canFossilize;
         btnDownload.disabled = false;
         btnInfo.disabled = false;
         btnReroll.disabled = false;
@@ -636,7 +683,7 @@ export function renderHostShell(): string {
         drawer.classList.remove("open");
         loading = true;
         btnReroll.disabled = true;
-        btnFossilize.disabled = true;
+        btnFossilise.disabled = true;
         btnDownload.disabled = true;
         resetFossilButton();
 
@@ -669,9 +716,14 @@ export function renderHostShell(): string {
           var data = JSON.parse(ev.data);
           if (!data.text) return;
           streamedText += data.text;
-          liveCode.textContent = streamedText;
-          liveCode.scrollTop = liveCode.scrollHeight;
           statChars.textContent = streamedText.length.toLocaleString() + " chars";
+          if (!renderFrame) {
+            renderFrame = requestAnimationFrame(function () {
+              renderFrame = null;
+              liveCode.innerHTML = highlightCode(streamedText);
+              liveCode.scrollTop = liveCode.scrollHeight;
+            });
+          }
         });
 
         es.addEventListener("complete", function (ev) {
@@ -703,35 +755,35 @@ export function renderHostShell(): string {
       btnInfo.addEventListener("click", function () { drawer.classList.toggle("open"); });
       closeDrawer.addEventListener("click", function () { drawer.classList.remove("open"); });
 
-      btnFossilize.addEventListener("click", async function () {
+      btnFossilise.addEventListener("click", async function () {
         if (!currentPayload || !currentPayload.canFossilize) return;
-        if (fossilizedUrl) {
+        if (fossilisedUrl) {
           if (navigator.clipboard) {
-            navigator.clipboard.writeText(fossilizedUrl).catch(function () {});
+            navigator.clipboard.writeText(fossilisedUrl).catch(function () {});
           }
-          showToast("Copied permalink: " + fossilizedUrl);
+          showToast("Copied permalink: " + fossilisedUrl);
           return;
         }
-        btnFossilize.disabled = true;
+        btnFossilise.disabled = true;
         try {
-          var res = await fetch("/api/fossilize", {
+          var res = await fetch("/api/fossilise", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ id: currentPayload.seed.id })
           });
           if (!res.ok) throw new Error("HTTP " + res.status);
           var saved = await res.json();
-          fossilizedUrl = window.location.origin + saved.url;
-          btnFossilize.classList.add("fossilized");
-          btnFossilize.textContent = "✓ Fossilized · Copy Link";
+          fossilisedUrl = window.location.origin + saved.url;
+          btnFossilise.classList.add("fossilised");
+          btnFossilise.textContent = "✓ Fossilised · Copy Link";
           if (navigator.clipboard) {
-            navigator.clipboard.writeText(fossilizedUrl).catch(function () {});
+            navigator.clipboard.writeText(fossilisedUrl).catch(function () {});
           }
           showToast("Kept in the Museum! Permalink copied: " + saved.url);
         } catch (err) {
-          showToast("Could not fossilize (" + err.message + ")");
+          showToast("Could not fossilise (" + err.message + ")");
         } finally {
-          btnFossilize.disabled = false;
+          btnFossilise.disabled = false;
         }
       });
 

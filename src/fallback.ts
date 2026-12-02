@@ -10,7 +10,7 @@ function escapeHtml(value: string): string {
 }
 
 /**
- * Served gracefully in Moonlit Paper Theater style when the free 10,000 neurons/day
+ * Served gracefully in Moonlit Paper Theatre style when the free 10,000 neurons/day
  * Workers AI quota is exhausted or the model temporarily errors.
  */
 export function renderFallbackPage(seed: PageSeed, reason: string): string {
@@ -18,7 +18,7 @@ export function renderFallbackPage(seed: PageSeed, reason: string): string {
   const safeSeedId = escapeHtml(seed.id);
 
   return `<!DOCTYPE html>
-<html lang="en">
+<html lang="en-GB">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -150,10 +150,10 @@ export function renderFallbackPage(seed: PageSeed, reason: string): string {
 </head>
 <body>
   <main>
-    <p class="kicker">Moonlit Paper Theater &middot; Seed ${safeSeedId}</p>
+    <p class="kicker">Moonlit Paper Theatre &middot; Seed ${safeSeedId}</p>
     <h1>The paper lantern is resting until midnight UTC.</h1>
     <p>
-      Ephemera runs entirely on Cloudflare Workers AI&rsquo;s free daily allowance (10,000 Neurons/day). Today&rsquo;s lantern oil has run low or hit a brief pause, and the theater reopens automatically at 00:00 UTC.
+      Ephemera runs entirely on Cloudflare Workers AI&rsquo;s free daily allowance (10,000 Neurons/day). Today&rsquo;s lantern oil has run low or hit a brief pause, and the theatre reopens automatically at 00:00 UTC.
     </p>
     <div class="timer">
       <span class="timer-label">Next Free Neuron Reset (00:00 UTC)</span>
@@ -189,7 +189,7 @@ export function renderFallbackPage(seed: PageSeed, reason: string): string {
         "a departure board for midnight ferries crossing a sea of clouds",
         "a weather report for a floating Victorian teapot",
         "a secret society of polite raccoons",
-        "an interactive synthesizer tuned to rain on tin roofs",
+        "an interactive synthesiser tuned to rain on tin roofs",
         "a 2094 classifieds board for secondhand time machines"
       ];
       var twists = [

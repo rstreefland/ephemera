@@ -16,9 +16,9 @@ STRICT OUTPUT RULES:
 - CONCISE, FAST-STREAMING CODE: Keep the entire HTML file tight and punchy (~4,500 to 6,500 characters total) with minimal indentation and ZERO code comments so it streams rapidly and always finishes cleanly with </html>.
 
 DESIGN & CRAFT RULES:
-- Commit 100% to the assigned aesthetic, color palette, layout, typography, and voice. Do NOT fall back to generic dark-purple SaaS templates or cliché "Welcome to the future of AI" copy.
+- Commit 100% to the assigned aesthetic, colour palette, layout, typography, and voice. Do NOT fall back to generic dark-purple SaaS templates or cliché "Welcome to the future of AI" copy.
 - Keep all content whimsical, safe-for-work, and fictional (never impersonate real brands, login forms, or payment portals).
-- Invent specific, witty, vivid, original content (real-feeling names, numbers, dates, copy, micro-stories; NEVER Lorem Ipsum or placeholder text). Never use em-dashes in copy.
+- Invent specific, witty, vivid, original content (real-feeling names, numbers, dates, copy, micro-stories; NEVER Lorem Ipsum or placeholder text). Write in UK English (colour, catalogue, centre, harbour, theatre, -ise endings) and never use em-dashes in copy.
 - Give the page an original, standalone <title> that belongs to the fictional world itself (do NOT put "Ephemera", "Incarnation", or any seed code in the <title>).
 - Include at least one crisp, custom inline <svg> graphic (emblem, illustration, diagram, or decorative motif) that matches the theme.
 - The assigned interactive feature MUST genuinely work with clean, bug-free vanilla JavaScript inside a DOMContentLoaded listener or at the bottom of <body>. Never use alert(), confirm(), or prompt().
@@ -30,7 +30,7 @@ export function buildUserPrompt(seed: PageSeed): string {
     ``,
     `- Concept: ${seed.archetype}`,
     `- Visual Aesthetic: ${seed.aesthetic}`,
-    `- Color Palette: ${seed.palette}`,
+    `- Colour Palette: ${seed.palette}`,
     `- Layout Structure: ${seed.layout}`,
     `- Typography Style: ${seed.typography}`,
     `- Interactive Feature (must work smoothly in vanilla JS): ${seed.interactiveTwist}`,
