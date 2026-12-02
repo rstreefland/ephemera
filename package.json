@@ -3,7 +3,8 @@
   "version": "2.0.0",
   "private": true,
   "type": "module",
-  "description": "Ephemera — A Cloudflare Worker where every visit streams a one-of-a-kind LLM-built webpage on the free tier, with an LLM-dreamed idea pool, Fossil Museum, and Remix Tree.",
+  "license": "MIT",
+  "description": "Ephemera: Every visit asks an LLM to code an original, self-contained webpage on the fly.",
   "scripts": {
     "dev": "wrangler dev --remote",
     "deploy": "wrangler deploy",

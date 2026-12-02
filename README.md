@@ -8,10 +8,11 @@ Live at [ephemera.streefland.co.uk](https://ephemera.streefland.co.uk/) · [Drea
 
 ## Motivation
 
-Ephemera is an experiment with two goals:
+Ephemera is an experiment with three goals:
 
 1. **Exploring the future of on-demand UI:** What might the web feel like when interfaces are no longer static templates fetched from a server, but living artefacts dreamed up, coded, and streamed on demand for a single moment?
 2. **Stretching free-tier open models:** Can a fast, free-tier model like **Google Gemma 4 26B-A4B** running on Cloudflare Workers AI's daily free allowance (10,000 Neurons/day, $0/month) consistently produce surprising, witty, self-contained HTML/CSS/SVG/JS experiences without falling into generic "AI slop" templates?
+3. **A bit of a modern art experiment:** Treating a webpage like a fleeting digital installation or dream that exists for a single visitor and disappears the moment you move on, unless someone decides it is worth keeping in the Dream archive.
 
 This project was built using **Gemini 4 Neon**.
 
@@ -57,7 +58,7 @@ If you ask an LLM to *"make a random website"*, it quickly collapses into the sa
 - **Zero prompt-injection surface:** No user-supplied text ever reaches the LLM prompt.
 - **Server-side archiving only:** `POST /api/keep` accepts only `{ id }` and promotes the server-stored HTML from `ephemeral:<id>` (never accepting arbitrary client HTML), enforced with same-origin CSRF checks and idempotent writes.
 - **Defence-in-depth sandboxing:** Generated pages render inside `<iframe sandbox="allow-scripts" allow="" referrerpolicy="no-referrer">` with an embedded strict CSP (`default-src 'none'; connect-src 'none'; form-action 'none';`) so generated code cannot make external requests, submit forms, or escape the frame.
-- **Quota & bot guards:** `/robots.txt` blocks crawlers; `/favicon.ico`, `HEAD`, `/health`, `/dreams`, and prefetch requests never call AI; per-IP rate limiting caps burst traffic; and if the daily 10,000-Neuron allowance runs out, visitors see a moonlit resting page with a live countdown to `00:00 UTC` and a link to browse the Dream archive.
+- **Quota & bot guards:** `/robots.txt` allows indexing of `/` and `/dreams` while disallowing `/api/` and `/raw`, and AI endpoints reject known crawler user agents so indexing costs zero AI neurons; `/favicon.ico`, `HEAD`, `/health`, `/dreams`, and prefetch requests never call AI; per-IP rate limiting caps burst traffic; and if the daily 10,000-Neuron allowance runs out, visitors see a moonlit resting page with a live countdown to `00:00 UTC` and a link to browse the Dream archive.
 
 ---
 
@@ -87,3 +88,9 @@ npm test
 npm run dev      # Run locally against remote Workers AI
 npm run deploy   # Deploy to Cloudflare Workers
 ```
+
+---
+
+## Licence
+
+MIT Licence. See [LICENSE](./LICENSE) for details.
