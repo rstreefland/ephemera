@@ -489,7 +489,7 @@ export function renderHostShell(): string {
           <p class="kicker"><span class="lantern-dot" aria-hidden="true"></span>Ephemera &middot; Moonlit Paper Theatre</p>
           <h1 class="ctor-title">Dreaming up a new webpage...</h1>
           <p class="ctor-intro">
-            Every visit asks an LLM to code an original, self-contained webpage on the fly. When you roll again it is lost forever, unless you fossilise it in the Museum.
+            Every visit asks an LLM to code an original, self-contained webpage on the fly. When you dream up another it is lost forever, unless you fossilise it in the Museum.
           </p>
         </div>
         <div class="ctor-stats">

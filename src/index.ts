@@ -519,7 +519,7 @@ export default {
     ) {
       if (!checkRateLimit(request, "generate", MAX_GENERATE_PER_MIN)) {
         return Response.json(
-          { error: "Rate limit exceeded; please wait a moment before rolling another page" },
+          { error: "Rate limit exceeded; please wait a moment before dreaming up another page" },
           { status: 429, headers: BASE_SECURITY_HEADERS },
         );
       }
