@@ -157,7 +157,7 @@ export function renderFallbackPage(seed: PageSeed, reason: string): string {
     <p class="kicker">Ephemera &middot; Seed ${safeSeedId}</p>
     <h1>The paper lantern is resting until midnight UTC.</h1>
     <p>
-      Ephemera runs on a free daily AI allowance. Today&rsquo;s lantern oil has run low or hit a brief pause, and the theatre reopens automatically at 00:00 UTC.
+      Ephemera runs on a free daily AI allowance. Today&rsquo;s lantern oil has run low or hit a brief pause, and Ephemera reopens automatically at 00:00 UTC.
     </p>
     <div class="timer">
       <span class="timer-label">Next Daily Reset (00:00 UTC)</span>

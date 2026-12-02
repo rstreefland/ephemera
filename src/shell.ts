@@ -486,7 +486,7 @@ export function renderHostShell(): string {
     <div class="ctor-shell">
       <header class="ctor-header">
         <div>
-          <p class="kicker"><span class="lantern-dot" aria-hidden="true"></span>Ephemera &middot; Moonlit Paper Theatre</p>
+          <p class="kicker"><span class="lantern-dot" aria-hidden="true"></span>Ephemera</p>
           <h1 class="ctor-title">Dreaming up a new webpage...</h1>
           <p class="ctor-intro">
             Every visit asks an LLM to code an original, self-contained webpage on the fly. When you dream up another it is lost forever, unless you keep it in the Dream Archive.
