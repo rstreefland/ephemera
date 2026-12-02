@@ -166,9 +166,9 @@ export function renderFallbackPage(seed: PageSeed, reason: string): string {
     <section class="archive-cta">
       <p class="cta-title">Still Open 24/7</p>
       <p>
-        While the generator is resting, you can still explore past webpages that visitors chose to keep in the Dream Archive.
+        While the generator is resting, you can still explore past webpages that visitors chose to archive.
       </p>
-      <a class="archive-btn" id="open-archive" href="/dreams">Browse the Dream Archive &rarr;</a>
+      <a class="archive-btn" id="open-archive" href="/dreams">Browse the Dream archive &rarr;</a>
     </section>
     <p class="status-note">Status: ${safeReason}</p>
     <footer>

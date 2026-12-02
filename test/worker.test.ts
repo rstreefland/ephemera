@@ -291,12 +291,14 @@ test("GET /api/stream streams Gemma 4 chunks and Moonlit shell has Keep, Archive
   assert.ok(shellRes.headers.get("content-security-policy")?.includes("frame-ancestors 'none'"));
   const shellHtml = await shellRes.text();
   assert.ok(shellHtml.includes("Dreaming up a new webpage..."));
-  assert.ok(shellHtml.includes("Keep"));
+  assert.ok(shellHtml.includes("Archive"));
+  assert.ok(shellHtml.includes("Dream archive"));
   assert.ok(shellHtml.includes("/dreams"));
   assert.ok(shellHtml.includes("Download"));
   assert.ok(shellHtml.includes("Rhys Streefland"));
   assert.ok(shellHtml.includes("View the source on GitHub"));
   assert.ok(!shellHtml.includes("Cloudflare"));
+  assert.ok(!shellHtml.includes("Moonlit Paper Theatre"));
   assert.ok(!shellHtml.includes("\u2014"));
 });
 
@@ -319,7 +321,7 @@ test("Quota errors sanitise internal messages, disable keep, and rate limiter ca
   assert.ok(!body.fallbackReason?.includes("stack trace"));
   assert.ok(!body.fallbackReason?.includes("Cloudflare"));
   assert.ok(body.fallbackReason?.includes("00:00 UTC"));
-  assert.ok(body.html.includes("Browse the Dream Archive"));
+  assert.ok(body.html.includes("Browse the Dream archive"));
 
   const keepRes = await worker.fetch(
     new Request("https://ephemera.workers.dev/api/keep", {

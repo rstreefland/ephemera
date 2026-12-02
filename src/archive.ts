@@ -34,8 +34,8 @@ export function renderArchivePage(dreams: DreamSummary[], stats: GlobalStats): s
   const cardsHtml =
     dreams.length === 0
       ? `<div class="empty">
-          <h2>No dreams have been kept yet.</h2>
-          <p>Visit Ephemera to dream up a one-off webpage, then press <strong>Keep</strong> when you find one worth saving forever.</p>
+          <h2>No dreams have been archived yet.</h2>
+          <p>Visit Ephemera to dream up a one-off webpage, then press <strong>Archive</strong> when you find one worth saving forever.</p>
           <a class="btn primary" href="/">Dream Up a Webpage &rarr;</a>
         </div>`
       : `<div class="grid">
@@ -43,7 +43,7 @@ export function renderArchivePage(dreams: DreamSummary[], stats: GlobalStats): s
             .map((item) => {
               return `<article class="scroll-card">
                 <div class="card-top">
-                  <span class="dream-num">Kept Dream #${item.dreamNumber}</span>
+                  <span class="dream-num">Archived Dream #${item.dreamNumber}</span>
                   <span class="tag">${escapeHtml(item.id)}</span>
                 </div>
                 <h3><a href="/dreams/${encodeURIComponent(item.id)}">${escapeHtml(item.title)}</a></h3>
@@ -317,7 +317,7 @@ export function renderArchivePage(dreams: DreamSummary[], stats: GlobalStats): s
         <p class="kicker">Ephemera</p>
         <h1>The Dream Archive</h1>
         <p class="subtitle">
-          Every visit asks an LLM to code an original, self-contained webpage on the fly, then lets it vanish forever. This archive holds the rare dreams visitors chose to keep so anyone can open or download them later.
+          Every visit asks an LLM to code an original, self-contained webpage on the fly, then lets it vanish forever. This archive holds the rare dreams visitors chose to save so anyone can open or download them later.
         </p>
       </div>
       <a class="btn primary" href="/">&#8635; Dream Up a New Page</a>
@@ -330,7 +330,7 @@ export function renderArchivePage(dreams: DreamSummary[], stats: GlobalStats): s
         <div class="stat-note">Ephemeral webpages dreamt up so far</div>
       </div>
       <div class="stat-card">
-        <div class="stat-label">Kept Dreams</div>
+        <div class="stat-label">Archived Dreams</div>
         <div class="stat-value">${stats.totalKept}</div>
         <div class="stat-note">${stats.kvEnabled ? "Saved permanently in the archive" : "Temporary dev archive"}</div>
       </div>
@@ -458,7 +458,7 @@ export function renderDreamViewerPage(dream: DreamRecord): string {
   ></iframe>
 
   <aside id="plaque" aria-label="Dream archive details">
-    <h2>Kept Dream #${dream.dreamNumber}</h2>
+    <h2>Archived Dream #${dream.dreamNumber}</h2>
     <div class="meta">
       <span class="chip">seed: ${escapeHtml(dream.id)}</span>
       <span class="chip">${escapeHtml(dream.model.replace(/^@cf\/[^/]+\//, ""))}</span>
@@ -471,7 +471,7 @@ export function renderDreamViewerPage(dream: DreamRecord): string {
 
   <nav class="hud" aria-label="Dream viewer controls">
     <a class="primary" href="/">&#8635; New</a>
-    <a href="/dreams">&#9790; Archive</a>
+    <a href="/dreams">&#9790; Dream archive</a>
     <a href="/dreams/${encodeURIComponent(dream.id)}/raw" download="ephemera-${dream.dreamNumber}-${escapeHtml(dream.id)}.html">&#8595; Download</a>
     <button type="button" id="toggle-plaque">&#9432; Dream #${dream.dreamNumber}</button>
   </nav>

@@ -50,7 +50,7 @@ export function renderHostShell(): string {
     opacity: 1;
   }
 
-  /* Moonlit Paper Theatre Live Stage */
+  /* Live Construction Stage */
   #constructor {
     position: fixed;
     inset: 0;
@@ -489,7 +489,7 @@ export function renderHostShell(): string {
           <p class="kicker"><span class="lantern-dot" aria-hidden="true"></span>Ephemera</p>
           <h1 class="ctor-title">Dreaming up a new webpage...</h1>
           <p class="ctor-intro">
-            Every visit asks an LLM to code an original, self-contained webpage on the fly. When you dream up another it is lost forever, unless you keep it in the Dream Archive.
+            Every visit asks an LLM to code an original, self-contained webpage on the fly. When you dream up another it is lost forever, unless you archive it.
           </p>
         </div>
         <div class="ctor-stats">
@@ -528,7 +528,7 @@ export function renderHostShell(): string {
       <button type="button" class="close-btn" id="close-drawer" aria-label="Close details">&times;</button>
     </h2>
     <p class="drawer-about">
-      Ephemera dreams up a one-of-a-kind webpage for every single visit. Keep this one forever by clicking Keep, or download its standalone HTML file.
+      Ephemera dreams up a one-of-a-kind webpage for every single visit. Save this one forever by clicking Archive, or download its standalone HTML file.
     </p>
     <div class="meta-row" id="meta-chips"></div>
     <ul class="brief-list" id="brief-list"></ul>
@@ -542,8 +542,8 @@ export function renderHostShell(): string {
 
   <nav class="hud" aria-label="Ephemera controls">
     <button type="button" class="primary" id="btn-reroll" title="Dream up a brand-new webpage (shortcut: R)">&#8635; New</button>
-    <button type="button" id="btn-keep" title="Keep this webpage forever in the Dream Archive" disabled>&#10022; Keep</button>
-    <a href="/dreams" title="Visit the Dream Archive">&#9790; Archive</a>
+    <button type="button" id="btn-keep" title="Archive this webpage forever" disabled>&#10022; Archive</button>
+    <a href="/dreams" title="Visit the Dream archive">&#9790; Dream archive</a>
     <button type="button" id="btn-download" title="Download standalone HTML file" disabled>&#8595; Download</button>
     <button type="button" id="btn-info" title="Inspect dream brief &amp; prompt" disabled>&#9432; Details</button>
   </nav>
@@ -677,7 +677,7 @@ export function renderHostShell(): string {
       function resetKeepButton() {
         keptUrl = null;
         btnKeep.classList.remove("kept");
-        btnKeep.innerHTML = "&#10022; Keep";
+        btnKeep.innerHTML = "&#10022; Archive";
       }
 
       function finishWithPayload(payload) {
@@ -800,13 +800,13 @@ export function renderHostShell(): string {
           var saved = await res.json();
           keptUrl = window.location.origin + saved.url;
           btnKeep.classList.add("kept");
-          btnKeep.textContent = "✓ Kept · Copy Link";
+          btnKeep.textContent = "✓ Archived · Copy Link";
           if (navigator.clipboard) {
             navigator.clipboard.writeText(keptUrl).catch(function () {});
           }
-          showToast("Kept in the Dream Archive! Permalink copied: " + saved.url);
+          showToast("Archived! Permalink copied: " + saved.url);
         } catch (err) {
-          showToast("Could not keep dream (" + err.message + ")");
+          showToast("Could not archive dream (" + err.message + ")");
         } finally {
           btnKeep.disabled = false;
         }
