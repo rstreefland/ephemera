@@ -446,10 +446,47 @@ export function renderDreamViewerPage(dream: DreamRecord): string {
     padding: 8px 12px;
     border-radius: 999px;
     cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
     white-space: nowrap;
   }
+  .hud .ico { font-style: normal; line-height: 1; }
   .hud a:hover, .hud button:hover { background: rgba(246, 239, 226, 0.12); }
   .hud a.primary { background: #e6ad5e; color: #191624; font-weight: 700; }
+  @media (max-width: 640px) {
+    .hud {
+      left: 10px;
+      right: 10px;
+      bottom: max(10px, env(safe-area-inset-bottom, 0px));
+      border-radius: 16px;
+      padding: 5px;
+      gap: 3px;
+      flex-wrap: nowrap;
+      align-items: stretch;
+      justify-content: space-between;
+    }
+    .hud a, .hud button {
+      flex: 1 1 0;
+      min-width: 0;
+      flex-direction: column;
+      gap: 4px;
+      padding: 7px 3px;
+      border-radius: 11px;
+      font-size: 10px;
+      line-height: 1.1;
+      text-align: center;
+      white-space: normal;
+    }
+    .hud .ico { font-size: 14px; }
+    #plaque {
+      left: 10px;
+      right: 10px;
+      width: auto;
+      bottom: calc(78px + env(safe-area-inset-bottom, 0px));
+    }
+  }
   #plaque {
     position: fixed;
     right: 14px;
@@ -503,10 +540,10 @@ export function renderDreamViewerPage(dream: DreamRecord): string {
   </aside>
 
   <nav class="hud" aria-label="Dream viewer controls">
-    <a class="primary" href="/">&#8635; New</a>
-    <a href="/dreams">&#9790; Dream archive</a>
-    <a href="/dreams/${encodeURIComponent(dream.id)}/raw" download="ephemera-${dream.dreamNumber}-${escapeHtml(dream.id)}.html">&#8595; Download</a>
-    <button type="button" id="toggle-plaque">&#9432; Dream #${dream.dreamNumber}</button>
+    <a class="primary" href="/"><span class="ico" aria-hidden="true">&#8635;</span><span>New</span></a>
+    <a href="/dreams"><span class="ico" aria-hidden="true">&#9790;</span><span>Dream archive</span></a>
+    <a href="/dreams/${encodeURIComponent(dream.id)}/raw" download="ephemera-${dream.dreamNumber}-${escapeHtml(dream.id)}.html"><span class="ico" aria-hidden="true">&#8595;</span><span>Download</span></a>
+    <button type="button" id="toggle-plaque"><span class="ico" aria-hidden="true">&#9432;</span><span>Dream #${dream.dreamNumber}</span></button>
   </nav>
 
   <script>

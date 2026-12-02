@@ -332,9 +332,14 @@ export function renderHostShell(): string {
     cursor: pointer;
     display: inline-flex;
     align-items: center;
+    justify-content: center;
     gap: 5px;
     transition: background 140ms ease, transform 100ms ease;
     white-space: nowrap;
+  }
+  .hud .ico {
+    font-style: normal;
+    line-height: 1;
   }
   .hud button:hover:not(:disabled), .hud a:hover {
     background: rgba(246, 239, 226, 0.12);
@@ -351,6 +356,50 @@ export function renderHostShell(): string {
     background: rgba(143, 209, 181, 0.18);
     color: #c2f0dc;
     border: 1px solid rgba(143, 209, 181, 0.4);
+  }
+
+  @media (max-width: 640px) {
+    #constructor {
+      padding: 16px 14px calc(92px + env(safe-area-inset-bottom, 0px));
+      overflow-y: auto;
+    }
+    .ctor-footer {
+      font-size: 11.5px;
+      padding-bottom: 6px;
+    }
+    .hud {
+      left: 10px;
+      right: 10px;
+      bottom: max(10px, env(safe-area-inset-bottom, 0px));
+      max-width: none;
+      border-radius: 16px;
+      padding: 5px;
+      gap: 3px;
+      flex-wrap: nowrap;
+      align-items: stretch;
+      justify-content: space-between;
+    }
+    .hud button, .hud a {
+      flex: 1 1 0;
+      min-width: 0;
+      flex-direction: column;
+      gap: 4px;
+      padding: 7px 3px;
+      border-radius: 11px;
+      font-size: 10px;
+      line-height: 1.1;
+      text-align: center;
+      white-space: normal;
+    }
+    .hud .ico {
+      font-size: 14px;
+    }
+    .panel {
+      left: 10px;
+      right: 10px;
+      width: auto;
+      bottom: calc(78px + env(safe-area-inset-bottom, 0px));
+    }
   }
 
   /* Seed Drawer */
@@ -557,11 +606,11 @@ export function renderHostShell(): string {
   <div id="toast" role="status" aria-live="polite"></div>
 
   <nav class="hud" aria-label="Ephemera controls">
-    <button type="button" class="primary" id="btn-reroll" title="Dream up a brand-new webpage (shortcut: R)">&#8635; New</button>
-    <button type="button" id="btn-keep" title="Archive this webpage forever" disabled>&#10022; Archive</button>
-    <a href="/dreams" title="Visit the Dream archive">&#9790; Dream archive</a>
-    <button type="button" id="btn-download" title="Download standalone HTML file" disabled>&#8595; Download</button>
-    <button type="button" id="btn-info" title="Inspect dream brief &amp; prompt" disabled>&#9432; Details</button>
+    <button type="button" class="primary" id="btn-reroll" title="Dream up a brand-new webpage (shortcut: R)"><span class="ico" aria-hidden="true">&#8635;</span><span>New</span></button>
+    <button type="button" id="btn-keep" title="Archive this webpage forever" disabled><span class="ico" aria-hidden="true">&#10022;</span><span>Archive</span></button>
+    <a href="/dreams" title="Visit the Dream archive"><span class="ico" aria-hidden="true">&#9790;</span><span>Dream archive</span></a>
+    <button type="button" id="btn-download" title="Download standalone HTML file" disabled><span class="ico" aria-hidden="true">&#8595;</span><span>Download</span></button>
+    <button type="button" id="btn-info" title="Inspect dream brief &amp; prompt" disabled><span class="ico" aria-hidden="true">&#9432;</span><span>Details</span></button>
   </nav>
 
   <script>
@@ -687,13 +736,13 @@ export function renderHostShell(): string {
           "=== SYSTEM ===\\n" + payload.promptPreview.system +
           "\\n\\n=== USER ===\\n" + payload.promptPreview.user;
 
-        btnInfo.textContent = "\\u24D8 #" + payload.dreamNumber;
+        btnInfo.innerHTML = '<span class="ico" aria-hidden="true">&#9432;</span><span>#' + payload.dreamNumber + '</span>';
       }
 
       function resetKeepButton() {
         keptUrl = null;
         btnKeep.classList.remove("kept");
-        btnKeep.innerHTML = "&#10022; Archive";
+        btnKeep.innerHTML = '<span class="ico" aria-hidden="true">&#10022;</span><span>Archive</span>';
       }
 
       function finishWithPayload(payload) {
@@ -816,7 +865,7 @@ export function renderHostShell(): string {
           var saved = await res.json();
           keptUrl = window.location.origin + saved.url;
           btnKeep.classList.add("kept");
-          btnKeep.textContent = "✓ Archived · Copy Link";
+          btnKeep.innerHTML = '<span class="ico" aria-hidden="true">&#10003;</span><span>Archived</span>';
           if (navigator.clipboard) {
             navigator.clipboard.writeText(keptUrl).catch(function () {});
           }
