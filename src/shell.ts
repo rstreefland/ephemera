@@ -51,11 +51,26 @@ export function renderHostShell(): string {
     font-family: Georgia, "Palatino Linotype", "Book Antiqua", Palatino, serif;
   }
 
-  #stage {
+  .stage-viewport {
     position: fixed;
     inset: 0;
-    width: 100vw;
+    z-index: 1;
+    width: 100%;
+    height: 100%;
+    height: -webkit-fill-available;
     height: 100dvh;
+    overflow: hidden;
+  }
+  .stage-scroll {
+    width: 100%;
+    height: 100%;
+    overflow: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+  }
+  #stage {
+    width: 100%;
+    height: 100%;
     border: 0;
     display: block;
     background: #fff;
@@ -85,6 +100,8 @@ export function renderHostShell(): string {
     opacity: 0;
     visibility: hidden;
     pointer-events: none;
+    overflow: hidden;
+    touch-action: none;
   }
 
   .theatre-sky {
@@ -526,13 +543,18 @@ export function renderHostShell(): string {
 </style>
 </head>
 <body>
-  <iframe
-    id="stage"
-    title="Ephemera generated webpage"
-    sandbox="allow-scripts"
-    referrerpolicy="no-referrer"
-    allow=""
-  ></iframe>
+  <div class="stage-viewport">
+    <div class="stage-scroll">
+      <iframe
+        id="stage"
+        title="Ephemera generated webpage"
+        sandbox="allow-scripts"
+        referrerpolicy="no-referrer"
+        allow=""
+        scrolling="yes"
+      ></iframe>
+    </div>
+  </div>
 
   <section id="constructor" role="status" aria-live="polite">
     <div class="theatre-sky" aria-hidden="true">
@@ -641,6 +663,7 @@ export function renderHostShell(): string {
       var activeSource = null;
       var elapsedTimer = null;
       var toastTimer = null;
+      var hideCtorTimer = null;
       var renderFrame = null;
       var loading = false;
       var keptUrl = null;
@@ -761,6 +784,12 @@ export function renderHostShell(): string {
         stage.onload = function () {
           stage.classList.add("ready");
           ctor.classList.add("hidden");
+          clearTimeout(hideCtorTimer);
+          hideCtorTimer = setTimeout(function () {
+            if (ctor.classList.contains("hidden")) {
+              ctor.style.display = "none";
+            }
+          }, 380);
         };
         stage.srcdoc = payload.html;
       }
@@ -770,6 +799,8 @@ export function renderHostShell(): string {
           activeSource.close();
           activeSource = null;
         }
+        clearTimeout(hideCtorTimer);
+        ctor.style.display = "";
         drawer.classList.remove("open");
         loading = true;
         btnReroll.disabled = true;

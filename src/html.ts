@@ -22,6 +22,55 @@ export const GENERATED_PAGE_META_CSP = [
 export const GENERATED_PAGE_HEADER_CSP = `${GENERATED_PAGE_META_CSP}; frame-ancestors 'none'`;
 
 const CSP_META_TAG = `<meta http-equiv="Content-Security-Policy" content="${GENERATED_PAGE_META_CSP}">`;
+const VIEWPORT_META_TAG = `<meta name="viewport" content="width=device-width, initial-scale=1">`;
+const MOBILE_SCROLL_STYLE_TAG = `<style data-ephemera-mobile>
+@media (max-width: 768px), (hover: none) and (pointer: coarse) {
+  html {
+    height: auto !important;
+    min-height: 100% !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch;
+    touch-action: auto !important;
+  }
+  body {
+    height: auto !important;
+    min-height: 100% !important;
+    max-height: none !important;
+    overflow-y: visible !important;
+    touch-action: auto !important;
+    padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+}
+</style>`;
+
+/**
+ * Ensures generated webpages remain scrollable on mobile touch viewports even when an LLM
+ * styles html/body with fixed 100vh heights or overflow: hidden, and guarantees a viewport
+ * meta tag is present. Idempotent so it is safe to run on already-archived dreams.
+ */
+export function ensureMobileScrollable(html: string): string {
+  let out = html;
+
+  if (!/<meta\b[^>]*\bname\s*=\s*["']?viewport["']?/i.test(out)) {
+    if (/<head\b[^>]*>/i.test(out)) {
+      out = out.replace(/<head\b[^>]*>/i, (match) => `${match}\n${VIEWPORT_META_TAG}`);
+    } else {
+      out = `${VIEWPORT_META_TAG}\n${out}`;
+    }
+  }
+
+  if (!out.includes("data-ephemera-mobile")) {
+    if (/<\/head>/i.test(out)) {
+      out = out.replace(/<\/head>/i, `${MOBILE_SCROLL_STYLE_TAG}\n</head>`);
+    } else if (/<head\b[^>]*>/i.test(out)) {
+      out = out.replace(/<head\b[^>]*>/i, (match) => `${match}\n${MOBILE_SCROLL_STYLE_TAG}`);
+    } else {
+      out = `${MOBILE_SCROLL_STYLE_TAG}\n${out}`;
+    }
+  }
+
+  return out;
+}
 
 /**
  * Normalizes different Workers AI response shapes (OpenAI-style `choices` vs
@@ -76,7 +125,7 @@ function hardenHtmlDocument(html: string): string {
     hardened = `${CSP_META_TAG}\n${hardened}`;
   }
 
-  return hardened;
+  return ensureMobileScrollable(hardened);
 }
 
 /**

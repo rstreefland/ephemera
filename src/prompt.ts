@@ -12,7 +12,7 @@ STRICT OUTPUT RULES:
 - NEVER wrap your output in markdown code fences (\`\`\`html) and NEVER include commentary, explanations, or <think> tags.
 - 100% SELF-CONTAINED: Put all CSS inside a single <style> tag and all JS inside a single <script> tag.
 - ZERO EXTERNAL RESOURCES: Do NOT link to external stylesheets, Google Fonts, CDNs, scripts, iframes, or external image URLs (no https:// links for assets or forms). Use system font stacks, CSS patterns/gradients, Canvas, Web Audio API, and inline <svg> artwork instead.
-- RESPONSIVE & COMPLETE: Must look great on both desktop and mobile viewports (include <meta name="viewport" content="width=device-width, initial-scale=1">).
+- RESPONSIVE & SCROLLABLE: Must look great on both desktop and mobile viewports (include <meta name="viewport" content="width=device-width, initial-scale=1">). Never lock scrolling with overflow: hidden or fixed height: 100vh on html, body, or the main page container; let content flow and scroll naturally on narrow mobile screens.
 - CONCISE, FAST-STREAMING CODE: Keep the entire HTML file tight and punchy (~4,500 to 6,500 characters total) with minimal indentation and ZERO code comments so it streams rapidly and always finishes cleanly with </html>.
 
 DESIGN & CRAFT RULES:
@@ -22,7 +22,7 @@ DESIGN & CRAFT RULES:
 - Give the page an original, standalone <title> that belongs to the fictional world itself (do NOT put "Ephemera", "Incarnation", or any seed code in the <title>).
 - Include at least one crisp, custom inline <svg> graphic (emblem, illustration, diagram, or decorative motif) that matches the theme.
 - The assigned interactive feature MUST genuinely work with clean, bug-free vanilla JavaScript inside a DOMContentLoaded listener or at the bottom of <body>. Never use alert(), confirm(), or prompt().
-- Leave a little breathing room along the bottom edge (e.g., extra bottom padding) so a tiny floating overlay bar never covers essential buttons.`;
+- Leave around 96px of bottom padding so the floating bottom navigation bar never covers essential buttons on desktop or mobile.`;
 
 export function buildUserPrompt(seed: PageSeed): string {
   return [

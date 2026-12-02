@@ -1,4 +1,5 @@
 import { countStaticCombinations } from "./entropy.ts";
+import { ensureMobileScrollable } from "./html.ts";
 import type { DreamRecord, DreamSummary, GlobalStats } from "./types.ts";
 
 function escapeHtml(value: string): string {
@@ -377,7 +378,7 @@ export function renderDreamViewerPage(dream: DreamRecord): string {
   const safeTitle = escapeHtml(dream.title);
   const safeDesc = escapeHtml(`Archived Dream #${dream.dreamNumber} on Ephemera: ${dream.archetype}`);
   const dreamUrl = `https://ephemera.streefland.co.uk/dreams/${encodeURIComponent(dream.id)}`;
-  const srcdocAttr = escapeHtml(dream.html);
+  const srcdocAttr = escapeHtml(ensureMobileScrollable(dream.html));
 
   return `<!DOCTYPE html>
 <html lang="en-GB">
@@ -411,11 +412,26 @@ export function renderDreamViewerPage(dream: DreamRecord): string {
     color: #f6efe2;
     font-family: Georgia, "Palatino Linotype", serif;
   }
-  iframe {
+  .stage-viewport {
     position: fixed;
     inset: 0;
-    width: 100vw;
+    z-index: 1;
+    width: 100%;
+    height: 100%;
+    height: -webkit-fill-available;
     height: 100dvh;
+    overflow: hidden;
+  }
+  .stage-scroll {
+    width: 100%;
+    height: 100%;
+    overflow: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+  }
+  .stage-scroll iframe {
+    width: 100%;
+    height: 100%;
     border: 0;
     display: block;
     background: #fff;
@@ -519,13 +535,18 @@ export function renderDreamViewerPage(dream: DreamRecord): string {
 </style>
 </head>
 <body>
-  <iframe
-    title="${safeTitle}"
-    sandbox="allow-scripts"
-    referrerpolicy="no-referrer"
-    allow=""
-    srcdoc="${srcdocAttr}"
-  ></iframe>
+  <div class="stage-viewport">
+    <div class="stage-scroll">
+      <iframe
+        title="${safeTitle}"
+        sandbox="allow-scripts"
+        referrerpolicy="no-referrer"
+        allow=""
+        scrolling="yes"
+        srcdoc="${srcdocAttr}"
+      ></iframe>
+    </div>
+  </div>
 
   <aside id="plaque" aria-label="Dream archive details">
     <h2>Archived Dream #${dream.dreamNumber}</h2>

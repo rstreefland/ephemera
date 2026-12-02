@@ -8,6 +8,7 @@ import {
   rollPageSeed,
 } from "../src/entropy.ts";
 import {
+  ensureMobileScrollable,
   extractHtmlTitle,
   extractRawModelText,
   GENERATED_PAGE_META_CSP,
@@ -116,6 +117,9 @@ test("sanitizeGeneratedHtml strips dangerous tags and embeds strict CSP meta tag
   assert.ok(!/<iframe\b/i.test(cleaned));
   assert.ok(!/<object\b/i.test(cleaned));
   assert.ok(!/<embed\b/i.test(cleaned));
+  assert.ok(cleaned.includes('name="viewport"'));
+  assert.ok(cleaned.includes("data-ephemera-mobile"));
+  assert.equal(ensureMobileScrollable(cleaned), cleaned);
   assert.equal(extractHtmlTitle(cleaned, "fallback"), "Bureau of Rocks");
 });
 
@@ -232,6 +236,16 @@ test("Server-side POST /api/keep rejects forged HTML, blocks CSRF, and is idempo
   assert.ok(!rawHtml.includes("TAMPERED"));
   assert.ok(rawHtml.includes(`http-equiv="Content-Security-Policy"`));
 
+  const viewerRes = await worker.fetch(
+    new Request(`https://ephemera.workers.dev/dreams/${gen.seed.id}`),
+    env,
+  );
+  assert.equal(viewerRes.status, 200);
+  const viewerHtml = await viewerRes.text();
+  assert.ok(viewerHtml.includes('class="stage-scroll"'));
+  assert.ok(viewerHtml.includes('scrolling="yes"'));
+  assert.ok(viewerHtml.includes("data-ephemera-mobile"));
+
   // Verify Dream Archive uses Open, Download, footer links, zero em-dashes, and zero Cloudflare copy
   const archiveRes = await worker.fetch(new Request("https://ephemera.workers.dev/dreams"), env);
   const archiveHtml = await archiveRes.text();
@@ -300,6 +314,8 @@ test("GET /api/stream streams Gemma 4 chunks and Moonlit shell has Keep, Archive
   assert.ok(!shellHtml.includes("Cloudflare"));
   assert.ok(!shellHtml.includes("Moonlit Paper Theatre"));
   assert.ok(!shellHtml.includes("\u2014"));
+  assert.ok(shellHtml.includes('class="stage-scroll"'));
+  assert.ok(shellHtml.includes('scrolling="yes"'));
 });
 
 test("Quota errors sanitise internal messages, disable keep, and rate limiter caps bursts", async () => {
