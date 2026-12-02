@@ -331,7 +331,7 @@ export function renderHostShell(): string {
     font-weight: 700;
   }
   .hud button.primary:hover:not(:disabled) { background: #efb96d; }
-  .hud button.fossilised {
+  .hud button.kept {
     background: rgba(143, 209, 181, 0.18);
     color: #c2f0dc;
     border: 1px solid rgba(143, 209, 181, 0.4);
@@ -489,11 +489,11 @@ export function renderHostShell(): string {
           <p class="kicker"><span class="lantern-dot" aria-hidden="true"></span>Ephemera &middot; Moonlit Paper Theatre</p>
           <h1 class="ctor-title">Dreaming up a new webpage...</h1>
           <p class="ctor-intro">
-            Every visit asks an LLM to code an original, self-contained webpage on the fly. When you dream up another it is lost forever, unless you fossilise it in the Museum.
+            Every visit asks an LLM to code an original, self-contained webpage on the fly. When you dream up another it is lost forever, unless you keep it in the Dream Archive.
           </p>
         </div>
         <div class="ctor-stats">
-          <span class="badge lantern" id="stat-incarnation">Scene #&hellip;</span>
+          <span class="badge lantern" id="stat-incarnation">Dream #&hellip;</span>
           <span class="badge" id="stat-chars">0 chars</span>
           <span class="badge" id="stat-elapsed">0.0s</span>
         </div>
@@ -522,13 +522,13 @@ export function renderHostShell(): string {
   </section>
 
   <!-- Seed & Prompt Drawer -->
-  <aside id="drawer" class="panel" aria-label="Incarnation seed and prompt">
+  <aside id="drawer" class="panel" aria-label="Dream details and prompt">
     <h2>
-      <span id="drawer-title">Incarnation Details</span>
+      <span id="drawer-title">Dream Details</span>
       <button type="button" class="close-btn" id="close-drawer" aria-label="Close details">&times;</button>
     </h2>
     <p class="drawer-about">
-      Ephemera creates a one-of-a-kind webpage for every single visit. Keep this one forever by clicking Fossilise, or download its standalone HTML file.
+      Ephemera dreams up a one-of-a-kind webpage for every single visit. Keep this one forever by clicking Keep, or download its standalone HTML file.
     </p>
     <div class="meta-row" id="meta-chips"></div>
     <ul class="brief-list" id="brief-list"></ul>
@@ -542,10 +542,10 @@ export function renderHostShell(): string {
 
   <nav class="hud" aria-label="Ephemera controls">
     <button type="button" class="primary" id="btn-reroll" title="Dream up a brand-new webpage (shortcut: R)">&#8635; New</button>
-    <button type="button" id="btn-fossilise" title="Preserve this webpage forever in the Fossil Museum" disabled>&#128204; Fossilise</button>
-    <a href="/museum" title="Visit the Fossil Museum">&#127963; Museum</a>
+    <button type="button" id="btn-keep" title="Keep this webpage forever in the Dream Archive" disabled>&#10022; Keep</button>
+    <a href="/dreams" title="Visit the Dream Archive">&#9790; Archive</a>
     <button type="button" id="btn-download" title="Download standalone HTML file" disabled>&#8595; Download</button>
-    <button type="button" id="btn-info" title="Inspect seed &amp; prompt" disabled>&#9432; Seed</button>
+    <button type="button" id="btn-info" title="Inspect dream brief &amp; prompt" disabled>&#9432; Details</button>
   </nav>
 
   <script>
@@ -561,7 +561,7 @@ export function renderHostShell(): string {
       var liveCode = document.getElementById("live-code");
 
       var btnReroll = document.getElementById("btn-reroll");
-      var btnFossilise = document.getElementById("btn-fossilise");
+      var btnKeep = document.getElementById("btn-keep");
       var btnDownload = document.getElementById("btn-download");
       var btnInfo = document.getElementById("btn-info");
 
@@ -578,7 +578,7 @@ export function renderHostShell(): string {
       var toastTimer = null;
       var renderFrame = null;
       var loading = false;
-      var fossilisedUrl = null;
+      var keptUrl = null;
 
       function escapeHtml(str) {
         return str
@@ -637,7 +637,7 @@ export function renderHostShell(): string {
       function renderDrawer(payload) {
         metaChips.innerHTML = "";
         var chips = [
-          "Scene #" + payload.incarnationNumber,
+          "Dream #" + payload.dreamNumber,
           "seed: " + payload.seed.id,
           "model: " + payload.model.replace(/^@cf\\/[^/]+\\//, ""),
           payload.generationMs + "ms",
@@ -671,23 +671,23 @@ export function renderHostShell(): string {
           "=== SYSTEM ===\\n" + payload.promptPreview.system +
           "\\n\\n=== USER ===\\n" + payload.promptPreview.user;
 
-        btnInfo.textContent = "\\u24D8 #" + payload.incarnationNumber;
+        btnInfo.textContent = "\\u24D8 #" + payload.dreamNumber;
       }
 
-      function resetFossilButton() {
-        fossilisedUrl = null;
-        btnFossilise.classList.remove("fossilised");
-        btnFossilise.innerHTML = "&#128204; Fossilise";
+      function resetKeepButton() {
+        keptUrl = null;
+        btnKeep.classList.remove("kept");
+        btnKeep.innerHTML = "&#10022; Keep";
       }
 
       function finishWithPayload(payload) {
         currentPayload = payload;
         clearInterval(elapsedTimer);
         statElapsed.textContent = (payload.generationMs / 1000).toFixed(1) + "s";
-        document.title = payload.title + " | Ephemera #" + payload.incarnationNumber;
+        document.title = payload.title + " | Ephemera #" + payload.dreamNumber;
         renderDrawer(payload);
-        resetFossilButton();
-        btnFossilise.disabled = !payload.canFossilize;
+        resetKeepButton();
+        btnKeep.disabled = !payload.canKeep;
         btnDownload.disabled = false;
         btnInfo.disabled = false;
         btnReroll.disabled = false;
@@ -708,9 +708,9 @@ export function renderHostShell(): string {
         drawer.classList.remove("open");
         loading = true;
         btnReroll.disabled = true;
-        btnFossilise.disabled = true;
+        btnKeep.disabled = true;
         btnDownload.disabled = true;
-        resetFossilButton();
+        resetKeepButton();
 
         stage.classList.remove("ready");
         ctor.classList.remove("hidden");
@@ -731,7 +731,7 @@ export function renderHostShell(): string {
 
         es.addEventListener("meta", function (ev) {
           var meta = JSON.parse(ev.data);
-          statIncarnation.textContent = "Scene #" + meta.incarnationNumber;
+          statIncarnation.textContent = "Dream #" + meta.dreamNumber;
           codeFilename.textContent = meta.seed.id + ".html";
           codeModel.textContent = meta.model.replace(/^@cf\\/[^/]+\\//, "");
           setBriefStrip(meta.seed);
@@ -780,35 +780,35 @@ export function renderHostShell(): string {
       btnInfo.addEventListener("click", function () { drawer.classList.toggle("open"); });
       closeDrawer.addEventListener("click", function () { drawer.classList.remove("open"); });
 
-      btnFossilise.addEventListener("click", async function () {
-        if (!currentPayload || !currentPayload.canFossilize) return;
-        if (fossilisedUrl) {
+      btnKeep.addEventListener("click", async function () {
+        if (!currentPayload || !currentPayload.canKeep) return;
+        if (keptUrl) {
           if (navigator.clipboard) {
-            navigator.clipboard.writeText(fossilisedUrl).catch(function () {});
+            navigator.clipboard.writeText(keptUrl).catch(function () {});
           }
-          showToast("Copied permalink: " + fossilisedUrl);
+          showToast("Copied permalink: " + keptUrl);
           return;
         }
-        btnFossilise.disabled = true;
+        btnKeep.disabled = true;
         try {
-          var res = await fetch("/api/fossilise", {
+          var res = await fetch("/api/keep", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ id: currentPayload.seed.id })
           });
           if (!res.ok) throw new Error("HTTP " + res.status);
           var saved = await res.json();
-          fossilisedUrl = window.location.origin + saved.url;
-          btnFossilise.classList.add("fossilised");
-          btnFossilise.textContent = "✓ Fossilised · Copy Link";
+          keptUrl = window.location.origin + saved.url;
+          btnKeep.classList.add("kept");
+          btnKeep.textContent = "✓ Kept · Copy Link";
           if (navigator.clipboard) {
-            navigator.clipboard.writeText(fossilisedUrl).catch(function () {});
+            navigator.clipboard.writeText(keptUrl).catch(function () {});
           }
-          showToast("Kept in the Museum! Permalink copied: " + saved.url);
+          showToast("Kept in the Dream Archive! Permalink copied: " + saved.url);
         } catch (err) {
-          showToast("Could not fossilise (" + err.message + ")");
+          showToast("Could not keep dream (" + err.message + ")");
         } finally {
-          btnFossilise.disabled = false;
+          btnKeep.disabled = false;
         }
       });
 
@@ -817,7 +817,7 @@ export function renderHostShell(): string {
         var blob = new Blob([currentPayload.html], { type: "text/html;charset=utf-8" });
         var link = document.createElement("a");
         link.href = URL.createObjectURL(blob);
-        link.download = "ephemera-" + currentPayload.incarnationNumber + "-" + currentPayload.seed.id + ".html";
+        link.download = "ephemera-" + currentPayload.dreamNumber + "-" + currentPayload.seed.id + ".html";
         document.body.appendChild(link);
         link.click();
         link.remove();
@@ -825,8 +825,8 @@ export function renderHostShell(): string {
       });
 
       window.addEventListener("message", function (event) {
-        if (event.source === stage.contentWindow && event.data === "ephemera:open-museum" && currentPayload && currentPayload.fallback) {
-          window.location.href = "/museum";
+        if (event.source === stage.contentWindow && event.data === "ephemera:open-archive" && currentPayload && currentPayload.fallback) {
+          window.location.href = "/dreams";
         }
       });
 

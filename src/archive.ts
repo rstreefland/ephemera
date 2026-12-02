@@ -1,5 +1,5 @@
 import { countStaticCombinations } from "./entropy.ts";
-import type { FossilRecord, FossilSummary, GlobalStats } from "./types.ts";
+import type { DreamRecord, DreamSummary, GlobalStats } from "./types.ts";
 
 function escapeHtml(value: string): string {
   return value
@@ -26,36 +26,36 @@ function formatBillions(count: number): string {
 }
 
 /**
- * Renders the Ephemera Fossil Museum (`/museum`) in Moonlit Paper Theatre style.
+ * Renders The Dream Archive (`/dreams`) in Moonlit Paper Theatre style.
  */
-export function renderMuseumPage(fossils: FossilSummary[], stats: GlobalStats): string {
+export function renderArchivePage(dreams: DreamSummary[], stats: GlobalStats): string {
   const comboDisplay = formatBillions(countStaticCombinations());
 
   const cardsHtml =
-    fossils.length === 0
+    dreams.length === 0
       ? `<div class="empty">
-          <h2>The gallery scrolls are still blank.</h2>
-          <p>Visit Ephemera to dream up a one-off webpage, then press <strong>Fossilise</strong> when you find one worth keeping forever.</p>
+          <h2>No dreams have been kept yet.</h2>
+          <p>Visit Ephemera to dream up a one-off webpage, then press <strong>Keep</strong> when you find one worth saving forever.</p>
           <a class="btn primary" href="/">Dream Up a Webpage &rarr;</a>
         </div>`
       : `<div class="grid">
-          ${fossils
+          ${dreams
             .map((item) => {
               return `<article class="scroll-card">
                 <div class="card-top">
-                  <span class="incarnation">Kept Scroll #${item.incarnationNumber}</span>
+                  <span class="dream-num">Kept Dream #${item.dreamNumber}</span>
                   <span class="tag">${escapeHtml(item.id)}</span>
                 </div>
-                <h3><a href="/p/${encodeURIComponent(item.id)}">${escapeHtml(item.title)}</a></h3>
+                <h3><a href="/dreams/${encodeURIComponent(item.id)}">${escapeHtml(item.title)}</a></h3>
                 <p class="snippet"><strong>Aesthetic:</strong> ${escapeHtml(item.aesthetic)}</p>
                 <p class="snippet"><strong>Concept:</strong> ${escapeHtml(item.archetype)}</p>
                 <div class="card-meta">
                   <span>${escapeHtml(item.model.replace(/^@cf\/[^/]+\//, ""))}</span>
-                  <span>${escapeHtml(formatDate(item.fossilizedAt))}</span>
+                  <span>${escapeHtml(formatDate(item.keptAt))}</span>
                 </div>
                 <div class="card-actions">
-                  <a class="btn primary" href="/p/${encodeURIComponent(item.id)}">Open</a>
-                  <a class="btn" href="/p/${encodeURIComponent(item.id)}/raw" download="ephemera-${item.incarnationNumber}-${escapeHtml(item.id)}.html">&#8595; Download</a>
+                  <a class="btn primary" href="/dreams/${encodeURIComponent(item.id)}">Open</a>
+                  <a class="btn" href="/dreams/${encodeURIComponent(item.id)}/raw" download="ephemera-${item.dreamNumber}-${escapeHtml(item.id)}.html">&#8595; Download</a>
                 </div>
               </article>`;
             })
@@ -67,7 +67,7 @@ export function renderMuseumPage(fossils: FossilSummary[], stats: GlobalStats): 
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Fossil Museum | Ephemera</title>
+<title>The Dream Archive | Ephemera</title>
 <style>
   :root {
     --sky-top: #141928;
@@ -195,7 +195,7 @@ export function renderMuseumPage(fossils: FossilSummary[], stats: GlobalStats): 
     align-items: center;
     gap: 8px;
   }
-  .incarnation {
+  .dream-num {
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
     font-size: 11px;
     letter-spacing: 0.08em;
@@ -315,9 +315,9 @@ export function renderMuseumPage(fossils: FossilSummary[], stats: GlobalStats): 
     <header>
       <div>
         <p class="kicker">Ephemera</p>
-        <h1>The Fossil Museum</h1>
+        <h1>The Dream Archive</h1>
         <p class="subtitle">
-          Every visit asks an LLM to code an original, self-contained webpage on the fly, then lets it vanish forever. This archive holds the rare incarnations visitors chose to fossilise so anyone can open or download them later.
+          Every visit asks an LLM to code an original, self-contained webpage on the fly, then lets it vanish forever. This archive holds the rare dreams visitors chose to keep so anyone can open or download them later.
         </p>
       </div>
       <a class="btn primary" href="/">&#8635; Dream Up a New Page</a>
@@ -325,13 +325,13 @@ export function renderMuseumPage(fossils: FossilSummary[], stats: GlobalStats): 
 
     <section class="stats">
       <div class="stat-card">
-        <div class="stat-label">Scenes Born</div>
-        <div class="stat-value">#${stats.totalIncarnations.toLocaleString()}</div>
-        <div class="stat-note">Ephemeral webpages conjured so far</div>
+        <div class="stat-label">Dreams Born</div>
+        <div class="stat-value">#${stats.totalDreams.toLocaleString()}</div>
+        <div class="stat-note">Ephemeral webpages dreamt up so far</div>
       </div>
       <div class="stat-card">
-        <div class="stat-label">Kept Scrolls</div>
-        <div class="stat-value">${stats.totalFossilized}</div>
+        <div class="stat-label">Kept Dreams</div>
+        <div class="stat-value">${stats.totalKept}</div>
         <div class="stat-note">${stats.kvEnabled ? "Saved permanently in the archive" : "Temporary dev archive"}</div>
       </div>
       <div class="stat-card">
@@ -353,19 +353,19 @@ export function renderMuseumPage(fossils: FossilSummary[], stats: GlobalStats): 
 }
 
 /**
- * Renders a single permanently fossilised page (`/p/<id>`) inside a sandboxed iframe
+ * Renders a single permanently kept dream (`/dreams/<id>`) inside a sandboxed iframe
  * with a Moonlit Paper Theatre plaque HUD.
  */
-export function renderFossilViewerPage(fossil: FossilRecord): string {
-  const safeTitle = escapeHtml(fossil.title);
-  const srcdocAttr = escapeHtml(fossil.html);
+export function renderDreamViewerPage(dream: DreamRecord): string {
+  const safeTitle = escapeHtml(dream.title);
+  const srcdocAttr = escapeHtml(dream.html);
 
   return `<!DOCTYPE html>
 <html lang="en-GB">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${safeTitle} | Ephemera Fossil #${fossil.incarnationNumber}</title>
+<title>${safeTitle} | Ephemera Dream #${dream.dreamNumber}</title>
 <style>
   * { box-sizing: border-box; }
   html, body {
@@ -457,23 +457,23 @@ export function renderFossilViewerPage(fossil: FossilRecord): string {
     srcdoc="${srcdocAttr}"
   ></iframe>
 
-  <aside id="plaque" aria-label="Museum specimen plaque">
-    <h2>Kept Scroll #${fossil.incarnationNumber}</h2>
+  <aside id="plaque" aria-label="Dream archive details">
+    <h2>Kept Dream #${dream.dreamNumber}</h2>
     <div class="meta">
-      <span class="chip">seed: ${escapeHtml(fossil.id)}</span>
-      <span class="chip">${escapeHtml(fossil.model.replace(/^@cf\/[^/]+\//, ""))}</span>
-      <span class="chip">${escapeHtml(formatDate(fossil.fossilizedAt))}</span>
+      <span class="chip">seed: ${escapeHtml(dream.id)}</span>
+      <span class="chip">${escapeHtml(dream.model.replace(/^@cf\/[^/]+\//, ""))}</span>
+      <span class="chip">${escapeHtml(formatDate(dream.keptAt))}</span>
     </div>
-    <p><strong>Concept:</strong> ${escapeHtml(fossil.archetype)}</p>
-    <p><strong>Aesthetic:</strong> ${escapeHtml(fossil.aesthetic)}</p>
-    <p><strong>Palette:</strong> ${escapeHtml(fossil.palette)}</p>
+    <p><strong>Concept:</strong> ${escapeHtml(dream.archetype)}</p>
+    <p><strong>Aesthetic:</strong> ${escapeHtml(dream.aesthetic)}</p>
+    <p><strong>Colour Palette:</strong> ${escapeHtml(dream.palette)}</p>
   </aside>
 
-  <nav class="hud" aria-label="Fossil viewer controls">
+  <nav class="hud" aria-label="Dream viewer controls">
     <a class="primary" href="/">&#8635; New</a>
-    <a href="/museum">&#127963; Museum</a>
-    <a href="/p/${encodeURIComponent(fossil.id)}/raw" download="ephemera-${fossil.incarnationNumber}-${escapeHtml(fossil.id)}.html">&#8595; Download</a>
-    <button type="button" id="toggle-plaque">&#9432; Plaque #${fossil.incarnationNumber}</button>
+    <a href="/dreams">&#9790; Archive</a>
+    <a href="/dreams/${encodeURIComponent(dream.id)}/raw" download="ephemera-${dream.dreamNumber}-${escapeHtml(dream.id)}.html">&#8595; Download</a>
+    <button type="button" id="toggle-plaque">&#9432; Dream #${dream.dreamNumber}</button>
   </nav>
 
   <script>

@@ -61,32 +61,32 @@ export interface PageSeed {
 export interface GeneratedPagePayload {
   html: string;
   title: string;
-  incarnationNumber: number;
+  dreamNumber: number;
   seed: PageSeed;
   model: string;
   generationMs: number;
   fallback: boolean;
   fallbackReason?: string;
   kvEnabled: boolean;
-  canFossilize: boolean;
+  canKeep: boolean;
   promptPreview: {
     system: string;
     user: string;
   };
 }
 
-export interface FossilSummary {
+export interface DreamSummary {
   id: string;
-  incarnationNumber: number;
+  dreamNumber: number;
   title: string;
   archetype: string;
   aesthetic: string;
   palette: string;
   model: string;
-  fossilizedAt: string;
+  keptAt: string;
 }
 
-export interface FossilRecord extends FossilSummary {
+export interface DreamRecord extends DreamSummary {
   html: string;
   seed: PageSeed;
   generationMs: number;
@@ -94,7 +94,7 @@ export interface FossilRecord extends FossilSummary {
 
 export interface EphemeralPageRecord {
   id: string;
-  incarnationNumber: number;
+  dreamNumber: number;
   title: string;
   html: string;
   seed: PageSeed;
@@ -104,7 +104,7 @@ export interface EphemeralPageRecord {
 }
 
 export interface GlobalStats {
-  totalIncarnations: number;
-  totalFossilized: number;
+  totalDreams: number;
+  totalKept: number;
   kvEnabled: boolean;
 }

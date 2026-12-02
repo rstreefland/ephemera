@@ -1,3 +1,4 @@
+import { renderArchivePage, renderDreamViewerPage } from "./archive.ts";
 import { countStaticCombinations, rollPageSeed, SEED_ID_PATTERN } from "./entropy.ts";
 import { renderFallbackPage } from "./fallback.ts";
 import {
@@ -6,16 +7,15 @@ import {
   GENERATED_PAGE_HEADER_CSP,
   sanitizeGeneratedHtml,
 } from "./html.ts";
-import { renderFossilViewerPage, renderMuseumPage } from "./museum.ts";
 import { buildGenerationMessages, buildUserPrompt, WEBPAGE_SYSTEM_PROMPT } from "./prompt.ts";
 import { renderHostShell } from "./shell.ts";
 import {
-  fossilizeById,
-  getFossil,
   getGlobalStats,
+  getKeptDream,
   isKvEnabled,
-  listMuseumFossils,
-  nextIncarnationNumber,
+  keepDreamById,
+  listKeptDreams,
+  nextDreamNumber,
   saveEphemeralPage,
 } from "./storage.ts";
 import { consumeAiStream, formatSseEvent } from "./stream.ts";
@@ -31,7 +31,7 @@ const DEFAULT_MODEL = "@cf/google/gemma-4-26b-a4b-it";
 const DEFAULT_MAX_TOKENS = 3400;
 
 /**
- * Security headers applied to Ephemera's own HTML shells (/, /museum, /p/<id>).
+ * Security headers applied to Ephemera's own HTML shells (/, /dreams, /dreams/<id>).
  */
 const SHELL_CSP = [
   "default-src 'self'",
@@ -59,7 +59,7 @@ const FAVICON_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"
 // Lightweight best-effort per-isolate rate limiter
 const RATE_WINDOW_MS = 60_000;
 const MAX_GENERATE_PER_MIN = 12;
-const MAX_FOSSILIZE_PER_MIN = 6;
+const MAX_KEEP_PER_MIN = 6;
 const rateBuckets = new Map<string, { count: number; resetAt: number }>();
 
 export function resetRateLimitsForTests(): void {
@@ -104,7 +104,7 @@ function isQuotaError(message: string): boolean {
 }
 
 /**
- * Sanitizes error details so internal stack traces or Cloudflare API internals
+ * Sanitises error details so internal stack traces or upstream internals
  * are never exposed to visitors.
  */
 function toSafePublicError(rawMessage: string): string {
@@ -152,24 +152,24 @@ function buildAiOptions(seed: PageSeed, maxTokens: number, stream: boolean): AiR
 
 async function prepareGenerationContext(env: Env): Promise<{
   seed: PageSeed;
-  incarnationNumber: number;
+  dreamNumber: number;
   promptPreview: { system: string; user: string };
 }> {
-  const incarnationNumber = await nextIncarnationNumber(env);
+  const dreamNumber = await nextDreamNumber(env);
   const seed = rollPageSeed();
   const promptPreview = {
     system: WEBPAGE_SYSTEM_PROMPT,
     user: buildUserPrompt(seed),
   };
 
-  return { seed, incarnationNumber, promptPreview };
+  return { seed, dreamNumber, promptPreview };
 }
 
 async function buildCompletedPayload(
   env: Env,
   ctx: {
     seed: PageSeed;
-    incarnationNumber: number;
+    dreamNumber: number;
     promptPreview: { system: string; user: string };
     startedAt: number;
   },
@@ -178,15 +178,15 @@ async function buildCompletedPayload(
   fallback: boolean,
   fallbackReason?: string,
 ): Promise<GeneratedPagePayload> {
-  const title = extractHtmlTitle(html, `Scene #${ctx.incarnationNumber}`);
+  const title = extractHtmlTitle(html, `Dream #${ctx.dreamNumber}`);
   const generationMs = Date.now() - ctx.startedAt;
 
-  // Store only genuinely AI-generated pages (never offline fallback pages) so
-  // `POST /api/fossilize` can promote them strictly server-side by ID.
+  // Store only genuinely AI-generated dreams (never offline fallback pages) so
+  // `POST /api/keep` can promote them strictly server-side by ID.
   if (!fallback) {
     await saveEphemeralPage(env, {
       id: ctx.seed.id,
-      incarnationNumber: ctx.incarnationNumber,
+      dreamNumber: ctx.dreamNumber,
       title,
       html,
       seed: ctx.seed,
@@ -199,27 +199,27 @@ async function buildCompletedPayload(
   return {
     html,
     title,
-    incarnationNumber: ctx.incarnationNumber,
+    dreamNumber: ctx.dreamNumber,
     seed: ctx.seed,
     model,
     generationMs,
     fallback,
     fallbackReason,
     kvEnabled: isKvEnabled(env),
-    canFossilize: !fallback,
+    canKeep: !fallback,
     promptPreview: ctx.promptPreview,
   };
 }
 
 export async function generateDynamicPage(env: Env): Promise<GeneratedPagePayload> {
   const startedAt = Date.now();
-  const { seed, incarnationNumber, promptPreview } = await prepareGenerationContext(env);
+  const { seed, dreamNumber, promptPreview } = await prepareGenerationContext(env);
   const maxTokens = parseMaxTokens(env.MAX_TOKENS);
   const model = getModel(env);
-  const baseCtx = { seed, incarnationNumber, promptPreview, startedAt };
+  const baseCtx = { seed, dreamNumber, promptPreview, startedAt };
 
   if (!env.AI || typeof env.AI.run !== "function") {
-    const reason = toSafePublicError("Workers AI binding not configured");
+    const reason = toSafePublicError("AI binding not configured");
     return buildCompletedPayload(
       env,
       baseCtx,
@@ -269,21 +269,21 @@ function handleStreamGeneration(env: Env): Response {
       };
 
       try {
-        const { seed, incarnationNumber, promptPreview } = await prepareGenerationContext(env);
+        const { seed, dreamNumber, promptPreview } = await prepareGenerationContext(env);
         const maxTokens = parseMaxTokens(env.MAX_TOKENS);
         const model = getModel(env);
-        const baseCtx = { seed, incarnationNumber, promptPreview, startedAt };
+        const baseCtx = { seed, dreamNumber, promptPreview, startedAt };
 
         send("meta", {
           seed,
-          incarnationNumber,
+          dreamNumber,
           model,
           kvEnabled: isKvEnabled(env),
           promptPreview,
         });
 
         if (!env.AI || typeof env.AI.run !== "function") {
-          const reason = toSafePublicError("Workers AI binding not configured");
+          const reason = toSafePublicError("AI binding not configured");
           const payload = await buildCompletedPayload(
             env,
             baseCtx,
@@ -344,13 +344,13 @@ function handleStreamGeneration(env: Env): Response {
   });
 }
 
-async function handleFossilizeRequest(request: Request, url: URL, env: Env): Promise<Response> {
+async function handleKeepRequest(request: Request, url: URL, env: Env): Promise<Response> {
   if (!isSameOriginPost(request, url)) {
     return Response.json({ error: "Cross-origin requests are not allowed" }, { status: 403 });
   }
 
-  if (!checkRateLimit(request, "fossilise", MAX_FOSSILIZE_PER_MIN)) {
-    return Response.json({ error: "Too many fossilise requests" }, { status: 429 });
+  if (!checkRateLimit(request, "keep", MAX_KEEP_PER_MIN)) {
+    return Response.json({ error: "Too many keep requests" }, { status: 429 });
   }
 
   let body: { id?: unknown };
@@ -361,13 +361,13 @@ async function handleFossilizeRequest(request: Request, url: URL, env: Env): Pro
   }
 
   if (typeof body.id !== "string" || !SEED_ID_PATTERN.test(body.id)) {
-    return Response.json({ error: "Invalid or missing page seed id" }, { status: 400 });
+    return Response.json({ error: "Invalid or missing dream seed id" }, { status: 400 });
   }
 
-  const promoted = await fossilizeById(env, body.id);
-  if (!promoted) {
+  const kept = await keepDreamById(env, body.id);
+  if (!kept) {
     return Response.json(
-      { error: "Page not found or expired; only recently generated pages can be fossilised" },
+      { error: "Dream not found or expired; only recently generated dreams can be kept" },
       { status: 404 },
     );
   }
@@ -375,13 +375,13 @@ async function handleFossilizeRequest(request: Request, url: URL, env: Env): Pro
   return Response.json(
     {
       ok: true,
-      id: promoted.summary.id,
-      url: `/p/${promoted.summary.id}`,
-      alreadyFossilized: promoted.alreadyFossilized,
+      id: kept.summary.id,
+      url: `/dreams/${kept.summary.id}`,
+      alreadyKept: kept.alreadyKept,
       kvEnabled: isKvEnabled(env),
-      summary: promoted.summary,
+      summary: kept.summary,
     },
-    { status: promoted.alreadyFossilized ? 200 : 201 },
+    { status: kept.alreadyKept ? 200 : 201 },
   );
 }
 
@@ -390,7 +390,7 @@ export default {
     const url = new URL(request.url);
     const { pathname, searchParams } = url;
 
-    // Never burn free AI neurons on HEAD or speculative browser prefetches.
+    // Never burn free AI allowance on HEAD or speculative browser prefetches.
     if (request.method === "HEAD") {
       return new Response(null, { status: 200 });
     }
@@ -399,8 +399,8 @@ export default {
     }
 
     if (request.method === "POST") {
-      if (pathname === "/api/fossilise" || pathname === "/api/fossilize") {
-        return handleFossilizeRequest(request, url, env);
+      if (pathname === "/api/keep") {
+        return handleKeepRequest(request, url, env);
       }
       return new Response("Method Not Allowed", { status: 405 });
     }
@@ -409,7 +409,7 @@ export default {
       return new Response("Method Not Allowed", { status: 405 });
     }
 
-    // Block crawlers so search bots don't drain your daily 10,000 free neurons.
+    // Block crawlers so search bots don't drain the daily free AI allowance.
     if (pathname === "/robots.txt") {
       return new Response("User-agent: *\nDisallow: /\n", {
         headers: {
@@ -444,28 +444,28 @@ export default {
       );
     }
 
-    // Fossil Museum JSON API & HTML Gallery (pure KV reads, never calls Workers AI)
-    if (pathname === "/api/museum") {
-      const [fossils, stats] = await Promise.all([
-        listMuseumFossils(env),
+    // The Dream Archive JSON API & HTML Gallery (pure KV reads, never calls AI)
+    if (pathname === "/api/dreams") {
+      const [dreams, stats] = await Promise.all([
+        listKeptDreams(env),
         getGlobalStats(env),
       ]);
       return Response.json(
         {
           stats,
           combinations: countStaticCombinations(),
-          fossils,
+          dreams,
         },
         { headers: { ...BASE_SECURITY_HEADERS, "Cache-Control": "no-store" } },
       );
     }
 
-    if (pathname === "/museum") {
-      const [fossils, stats] = await Promise.all([
-        listMuseumFossils(env),
+    if (pathname === "/dreams") {
+      const [dreams, stats] = await Promise.all([
+        listKeptDreams(env),
         getGlobalStats(env),
       ]);
-      return new Response(renderMuseumPage(fossils, stats), {
+      return new Response(renderArchivePage(dreams, stats), {
         headers: {
           ...BASE_SECURITY_HEADERS,
           "Content-Security-Policy": SHELL_CSP,
@@ -476,30 +476,30 @@ export default {
       });
     }
 
-    // Fossilized Permalink Viewer: /p/<id> and /p/<id>/raw
-    const fossilMatch = pathname.match(/^\/p\/(eph-[a-z2-9]{6})(\/raw)?$/);
-    if (fossilMatch) {
-      const [, fossilId, isRaw] = fossilMatch;
-      const fossil = await getFossil(env, fossilId);
-      if (!fossil) {
-        return new Response("Fossil not found in the Ephemera Museum.", {
+    // Kept Dream Permalink Viewer: /dreams/<id> and /dreams/<id>/raw
+    const dreamMatch = pathname.match(/^\/dreams\/(eph-[a-z2-9]{6})(\/raw)?$/);
+    if (dreamMatch) {
+      const [, dreamId, isRaw] = dreamMatch;
+      const dream = await getKeptDream(env, dreamId);
+      if (!dream) {
+        return new Response("Dream not found in the Dream Archive.", {
           status: 404,
           headers: BASE_SECURITY_HEADERS,
         });
       }
       if (isRaw) {
-        return new Response(fossil.html, {
+        return new Response(dream.html, {
           headers: {
             ...BASE_SECURITY_HEADERS,
             "Content-Type": "text/html; charset=utf-8",
             "Content-Security-Policy": GENERATED_PAGE_HEADER_CSP,
             "X-Robots-Tag": "noindex, nofollow",
             "Cache-Control": "public, max-age=31536000, immutable",
-            "X-Ephemera-Incarnation": String(fossil.incarnationNumber),
+            "X-Ephemera-Dream": String(dream.dreamNumber),
           },
         });
       }
-      return new Response(renderFossilViewerPage(fossil), {
+      return new Response(renderDreamViewerPage(dream), {
         headers: {
           ...BASE_SECURITY_HEADERS,
           "Content-Security-Policy": SHELL_CSP,
@@ -536,7 +536,7 @@ export default {
           ...BASE_SECURITY_HEADERS,
           "Cache-Control": "no-store, no-cache, must-revalidate, max-age=0",
           "X-Page-Seed": payload.seed.id,
-          "X-Ephemera-Incarnation": String(payload.incarnationNumber),
+          "X-Ephemera-Dream": String(payload.dreamNumber),
           "X-AI-Model": payload.model,
         },
       });
@@ -552,7 +552,7 @@ export default {
           "Content-Security-Policy": GENERATED_PAGE_HEADER_CSP,
           "X-Robots-Tag": "noindex, nofollow",
           "X-Page-Seed": payload.seed.id,
-          "X-Ephemera-Incarnation": String(payload.incarnationNumber),
+          "X-Ephemera-Dream": String(payload.dreamNumber),
           "X-AI-Model": payload.model,
           "X-Generation-Ms": String(payload.generationMs),
           "X-Fallback-Mode": payload.fallback ? "1" : "0",
@@ -560,7 +560,7 @@ export default {
       });
     }
 
-    // Default `/`: Instant Moonlit Paper Theater Live Streaming Shell
+    // Default `/`: Instant Moonlit Paper Theatre Live Streaming Shell
     return new Response(renderHostShell(), {
       headers: {
         ...BASE_SECURITY_HEADERS,

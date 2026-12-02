@@ -20,7 +20,7 @@ import { extractSseDelta } from "../src/stream.ts";
 import type { AiRunOptions, Env, GeneratedPagePayload, KvNamespaceLike } from "../src/types.ts";
 
 const SAMPLE_VALID_HTML = `<!DOCTYPE html>
-<html lang="en">
+<html lang="en-GB">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -75,13 +75,13 @@ test("rollPageSeed avoids consecutive repeats and generates procedural hex palet
   const uniqueAesthetics = new Set(rolls.map((r) => r.aesthetic));
   const uniquePalettes = new Set(rolls.map((r) => r.palette));
 
-  assert.equal(uniqueArchetypes.size, 12, "12 consecutive rolls should have 12 unique concepts");
-  assert.equal(uniqueAesthetics.size, 12, "12 consecutive rolls should have 12 unique aesthetics");
-  assert.ok(uniquePalettes.size >= 10, "procedural palettes should be highly diverse");
+  assert.equal(uniqueArchetypes.size, 12);
+  assert.equal(uniqueAesthetics.size, 12);
+  assert.ok(uniquePalettes.size >= 10);
 
   const palette = generateProceduralPalette();
   const hexes = palette.match(/#[0-9a-f]{6}/gi) ?? [];
-  assert.equal(hexes.length, 3, "each procedural palette should contain 3 valid hex codes");
+  assert.equal(hexes.length, 3);
 });
 
 test("sanitizeGeneratedHtml strips dangerous tags and embeds strict CSP meta tag", () => {
@@ -159,7 +159,7 @@ test("Query params (?theme, ?parent, ?twist) are completely ignored (zero prompt
   assert.ok(msgs[1].content.includes(seed.archetype));
 });
 
-test("Server-side Fossilize rejects forged HTML, blocks CSRF, and is idempotent", async () => {
+test("Server-side POST /api/keep rejects forged HTML, blocks CSRF, and is idempotent", async () => {
   const kv = createMockKv();
   const env: Env = {
     EPHEMERA_KV: kv,
@@ -171,7 +171,7 @@ test("Server-side Fossilize rejects forged HTML, blocks CSRF, and is idempotent"
   };
 
   const csrfRes = await worker.fetch(
-    new Request("https://ephemera.workers.dev/api/fossilize", {
+    new Request("https://ephemera.workers.dev/api/keep", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -184,7 +184,7 @@ test("Server-side Fossilize rejects forged HTML, blocks CSRF, and is idempotent"
   assert.equal(csrfRes.status, 403);
 
   const forgedRes = await worker.fetch(
-    new Request("https://ephemera.workers.dev/api/fossilize", {
+    new Request("https://ephemera.workers.dev/api/keep", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -201,10 +201,11 @@ test("Server-side Fossilize rejects forged HTML, blocks CSRF, and is idempotent"
 
   const genRes = await worker.fetch(new Request("https://ephemera.workers.dev/api/generate"), env);
   const gen = (await genRes.json()) as GeneratedPagePayload;
-  assert.equal(gen.canFossilize, true);
+  assert.equal(gen.canKeep, true);
+  assert.equal(gen.dreamNumber, 1);
 
-  const fosRes = await worker.fetch(
-    new Request("https://ephemera.workers.dev/api/fossilize", {
+  const keepRes = await worker.fetch(
+    new Request("https://ephemera.workers.dev/api/keep", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -217,29 +218,34 @@ test("Server-side Fossilize rejects forged HTML, blocks CSRF, and is idempotent"
     }),
     env,
   );
-  assert.equal(fosRes.status, 201);
+  assert.equal(keepRes.status, 201);
+  const keepJson = (await keepRes.json()) as { url: string };
+  assert.equal(keepJson.url, `/dreams/${gen.seed.id}`);
 
-  const rawFossil = await worker.fetch(
-    new Request(`https://ephemera.workers.dev/p/${gen.seed.id}/raw`),
+  const rawDream = await worker.fetch(
+    new Request(`https://ephemera.workers.dev/dreams/${gen.seed.id}/raw`),
     env,
   );
-  assert.equal(rawFossil.status, 200);
-  const rawHtml = await rawFossil.text();
+  assert.equal(rawDream.status, 200);
+  const rawHtml = await rawDream.text();
   assert.ok(rawHtml.includes("Official Pebble Registry"));
   assert.ok(!rawHtml.includes("TAMPERED"));
   assert.ok(rawHtml.includes(`http-equiv="Content-Security-Policy"`));
 
-  // Verify Museum uses "Open" and "Download" labels (and zero em-dashes)
-  const museumRes = await worker.fetch(new Request("https://ephemera.workers.dev/museum"), env);
-  const museumHtml = await museumRes.text();
-  assert.ok(museumHtml.includes(">Open</a>"));
-  assert.ok(museumHtml.includes("Download</a>"));
-  assert.ok(!museumHtml.includes("Open Fossil"));
-  assert.ok(!museumHtml.includes("\u2014"));
+  // Verify Dream Archive uses Open, Download, footer links, zero em-dashes, and zero Cloudflare copy
+  const archiveRes = await worker.fetch(new Request("https://ephemera.workers.dev/dreams"), env);
+  const archiveHtml = await archiveRes.text();
+  assert.ok(archiveHtml.includes("The Dream Archive"));
+  assert.ok(archiveHtml.includes(">Open</a>"));
+  assert.ok(archiveHtml.includes("Download</a>"));
+  assert.ok(archiveHtml.includes("Rhys Streefland"));
+  assert.ok(archiveHtml.includes("View the source on GitHub"));
+  assert.ok(!archiveHtml.includes("Cloudflare"));
+  assert.ok(!archiveHtml.includes("\u2014"));
 
   const putsBefore = kv.puts;
   const repeatRes = await worker.fetch(
-    new Request("https://ephemera.workers.dev/api/fossilize", {
+    new Request("https://ephemera.workers.dev/api/keep", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -253,7 +259,7 @@ test("Server-side Fossilize rejects forged HTML, blocks CSRF, and is idempotent"
   assert.equal(kv.puts, putsBefore);
 });
 
-test("GET /api/stream streams Gemma 4 chunks and Moonlit shell has Download button and zero em-dashes", async () => {
+test("GET /api/stream streams Gemma 4 chunks and Moonlit shell has Keep, Archive, Download, and footer", async () => {
   const kv = createMockKv();
   const env: Env = {
     EPHEMERA_KV: kv,
@@ -278,21 +284,23 @@ test("GET /api/stream streams Gemma 4 chunks and Moonlit shell has Download butt
   assert.ok(text.includes("event: meta"));
   assert.ok(text.includes("event: chunk"));
   assert.ok(text.includes("event: complete"));
-  assert.ok(text.includes(`"incarnationNumber":1`));
+  assert.ok(text.includes(`"dreamNumber":1`));
 
   const shellRes = await worker.fetch(new Request("https://ephemera.workers.dev/"), env);
   assert.equal(shellRes.headers.get("x-frame-options"), "DENY");
   assert.ok(shellRes.headers.get("content-security-policy")?.includes("frame-ancestors 'none'"));
   const shellHtml = await shellRes.text();
-  assert.ok(shellHtml.includes("Moonlit Paper Theatre"));
   assert.ok(shellHtml.includes("Dreaming up a new webpage..."));
-  assert.ok(shellHtml.includes("Fossilise"));
+  assert.ok(shellHtml.includes("Keep"));
+  assert.ok(shellHtml.includes("/dreams"));
   assert.ok(shellHtml.includes("Download"));
+  assert.ok(shellHtml.includes("Rhys Streefland"));
+  assert.ok(shellHtml.includes("View the source on GitHub"));
+  assert.ok(!shellHtml.includes("Cloudflare"));
   assert.ok(!shellHtml.includes("\u2014"));
-  assert.ok(!shellHtml.includes("Mutate"));
 });
 
-test("Quota errors sanitize internal messages, disable fossilize, and rate limiter caps bursts", async () => {
+test("Quota errors sanitise internal messages, disable keep, and rate limiter caps bursts", async () => {
   const kv = createMockKv();
   const quotaEnv: Env = {
     EPHEMERA_KV: kv,
@@ -307,19 +315,21 @@ test("Quota errors sanitize internal messages, disable fossilize, and rate limit
   assert.equal(res.status, 200);
   const body = (await res.json()) as GeneratedPagePayload;
   assert.equal(body.fallback, true);
-  assert.equal(body.canFossilize, false);
+  assert.equal(body.canKeep, false);
   assert.ok(!body.fallbackReason?.includes("stack trace"));
+  assert.ok(!body.fallbackReason?.includes("Cloudflare"));
   assert.ok(body.fallbackReason?.includes("00:00 UTC"));
+  assert.ok(body.html.includes("Browse the Dream Archive"));
 
-  const fosRes = await worker.fetch(
-    new Request("https://ephemera.workers.dev/api/fossilize", {
+  const keepRes = await worker.fetch(
+    new Request("https://ephemera.workers.dev/api/keep", {
       method: "POST",
       headers: { "Content-Type": "application/json", Origin: "https://ephemera.workers.dev" },
       body: JSON.stringify({ id: body.seed.id }),
     }),
     quotaEnv,
   );
-  assert.equal(fosRes.status, 404);
+  assert.equal(keepRes.status, 404);
 
   let got429 = false;
   for (let i = 0; i < 15; i += 1) {
@@ -334,10 +344,10 @@ test("Quota errors sanitize internal messages, disable fossilize, and rate limit
       break;
     }
   }
-  assert.equal(got429, true, "expected rate limiter to return 429 after burst");
+  assert.equal(got429, true);
 });
 
-test("Museum and health endpoints never call Workers AI", async () => {
+test("Dream Archive and health endpoints never call AI", async () => {
   const kv = createMockKv();
   let aiCalls = 0;
   const env: Env = {
@@ -350,14 +360,14 @@ test("Museum and health endpoints never call Workers AI", async () => {
     },
   };
 
-  const [museumRes, museumApiRes, healthRes] = await Promise.all([
-    worker.fetch(new Request("https://ephemera.workers.dev/museum"), env),
-    worker.fetch(new Request("https://ephemera.workers.dev/api/museum"), env),
+  const [archiveRes, archiveApiRes, healthRes] = await Promise.all([
+    worker.fetch(new Request("https://ephemera.workers.dev/dreams"), env),
+    worker.fetch(new Request("https://ephemera.workers.dev/api/dreams"), env),
     worker.fetch(new Request("https://ephemera.workers.dev/health"), env),
   ]);
 
-  assert.equal(museumRes.status, 200);
-  assert.equal(museumApiRes.status, 200);
+  assert.equal(archiveRes.status, 200);
+  assert.equal(archiveApiRes.status, 200);
   assert.equal(healthRes.status, 200);
   assert.equal(aiCalls, 0);
 });

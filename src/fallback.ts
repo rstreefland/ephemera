@@ -98,7 +98,7 @@ export function renderFallbackPage(seed: PageSeed, reason: string): string {
     font-weight: 700;
     color: #fbf5e8;
   }
-  .museum-cta {
+  .archive-cta {
     border-top: 1px solid rgba(246, 239, 226, 0.14);
     padding-top: 20px;
   }
@@ -110,7 +110,7 @@ export function renderFallbackPage(seed: PageSeed, reason: string): string {
     margin: 0 0 8px;
     color: var(--lantern);
   }
-  .museum-btn {
+  .archive-btn {
     display: inline-flex;
     align-items: center;
     gap: 8px;
@@ -125,7 +125,7 @@ export function renderFallbackPage(seed: PageSeed, reason: string): string {
     text-decoration: none;
     cursor: pointer;
   }
-  .museum-btn:hover { background: #efb96d; }
+  .archive-btn:hover { background: #efb96d; }
   .status-note {
     margin: 18px 0 0;
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -163,12 +163,12 @@ export function renderFallbackPage(seed: PageSeed, reason: string): string {
       <span class="timer-label">Next Daily Reset (00:00 UTC)</span>
       <span class="timer-value" id="countdown">--:--:--</span>
     </div>
-    <section class="museum-cta">
+    <section class="archive-cta">
       <p class="cta-title">Still Open 24/7</p>
       <p>
-        While the generator is resting, you can still explore past webpages that visitors chose to save in the Museum.
+        While the generator is resting, you can still explore past webpages that visitors chose to keep in the Dream Archive.
       </p>
-      <a class="museum-btn" id="open-museum" href="/museum">Browse the Museum &rarr;</a>
+      <a class="archive-btn" id="open-archive" href="/dreams">Browse the Dream Archive &rarr;</a>
     </section>
     <p class="status-note">Status: ${safeReason}</p>
     <footer>
@@ -190,11 +190,11 @@ export function renderFallbackPage(seed: PageSeed, reason: string): string {
       updateCountdown();
       setInterval(updateCountdown, 1000);
 
-      var btn = document.getElementById("open-museum");
+      var btn = document.getElementById("open-archive");
       if (window.parent && window.parent !== window) {
         btn.addEventListener("click", function (ev) {
           ev.preventDefault();
-          window.parent.postMessage("ephemera:open-museum", "*");
+          window.parent.postMessage("ephemera:open-archive", "*");
         });
       }
     })();

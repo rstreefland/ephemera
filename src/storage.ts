@@ -1,20 +1,21 @@
 import { SEED_ID_PATTERN } from "./entropy.ts";
 import type {
+  DreamRecord,
+  DreamSummary,
   Env,
   EphemeralPageRecord,
-  FossilRecord,
-  FossilSummary,
   GlobalStats,
   KvNamespaceLike,
 } from "./types.ts";
 
-const KEY_INCARNATION_COUNT = "meta:incarnation_count";
-const KEY_MUSEUM_INDEX = "museum:index";
-const KEY_FOSSIL_PREFIX = "fossil:";
+// Existing KV key names preserved so previously kept dreams remain intact in live KV.
+const KEY_DREAM_COUNT = "meta:incarnation_count";
+const KEY_ARCHIVE_INDEX = "museum:index";
+const KEY_DREAM_PREFIX = "fossil:";
 const KEY_EPHEMERAL_PREFIX = "ephemeral:";
 
-const MAX_MUSEUM_INDEX = 100;
-const EPHEMERAL_TTL_SECONDS = 60 * 60; // 1 hour window to fossilize a newly generated page
+const MAX_ARCHIVE_INDEX = 100;
+const EPHEMERAL_TTL_SECONDS = 60 * 60; // 1 hour window to keep a newly generated dream
 
 interface MemoryEntry {
   value: string;
@@ -64,31 +65,45 @@ function safeJsonParse<T>(raw: string | null): T | null {
   }
 }
 
-export async function nextIncarnationNumber(env: Env): Promise<number> {
+/** Normalises legacy KV records (incarnationNumber/fossilizedAt) into DreamSummary. */
+function normaliseSummary(raw: Record<string, unknown>): DreamSummary {
+  return {
+    id: String(raw.id ?? ""),
+    dreamNumber: Number(raw.dreamNumber ?? raw.incarnationNumber ?? 1),
+    title: String(raw.title ?? "Untitled Dream"),
+    archetype: String(raw.archetype ?? ""),
+    aesthetic: String(raw.aesthetic ?? ""),
+    palette: String(raw.palette ?? ""),
+    model: String(raw.model ?? ""),
+    keptAt: String(raw.keptAt ?? raw.fossilizedAt ?? new Date(0).toISOString()),
+  };
+}
+
+export async function nextDreamNumber(env: Env): Promise<number> {
   const store = getStore(env);
-  const current = Number.parseInt((await store.get(KEY_INCARNATION_COUNT)) ?? "0", 10);
+  const current = Number.parseInt((await store.get(KEY_DREAM_COUNT)) ?? "0", 10);
   const next = (Number.isFinite(current) && current >= 0 ? current : 0) + 1;
-  await store.put(KEY_INCARNATION_COUNT, String(next));
+  await store.put(KEY_DREAM_COUNT, String(next));
   return next;
 }
 
 export async function getGlobalStats(env: Env): Promise<GlobalStats> {
   const store = getStore(env);
   const [rawCount, rawIndex] = await Promise.all([
-    store.get(KEY_INCARNATION_COUNT),
-    store.get(KEY_MUSEUM_INDEX),
+    store.get(KEY_DREAM_COUNT),
+    store.get(KEY_ARCHIVE_INDEX),
   ]);
-  const totalIncarnations = Number.parseInt(rawCount ?? "0", 10) || 0;
-  const index = safeJsonParse<FossilSummary[]>(rawIndex) ?? [];
+  const totalDreams = Number.parseInt(rawCount ?? "0", 10) || 0;
+  const index = safeJsonParse<Record<string, unknown>[]>(rawIndex) ?? [];
   return {
-    totalIncarnations,
-    totalFossilized: index.length,
+    totalDreams,
+    totalKept: index.length,
     kvEnabled: isKvEnabled(env),
   };
 }
 
 /**
- * Temporarily stores the server-generated page (1h TTL) so `POST /api/fossilize`
+ * Temporarily stores the server-generated dream (1h TTL) so `POST /api/keep`
  * can promote it purely by ID, never accepting untrusted HTML from the client.
  */
 export async function saveEphemeralPage(env: Env, record: EphemeralPageRecord): Promise<void> {
@@ -99,33 +114,26 @@ export async function saveEphemeralPage(env: Env, record: EphemeralPageRecord): 
 }
 
 /**
- * Promotes a server-generated ephemeral page to a permanent Fossil in KV.
- * Idempotent: if already fossilized, returns immediately without burning extra KV writes.
+ * Promotes a server-generated ephemeral dream into the permanent Dream Archive.
+ * Idempotent: if already kept, returns immediately without extra KV writes.
  */
-export async function fossilizeById(
+export async function keepDreamById(
   env: Env,
   id: string,
-): Promise<{ summary: FossilSummary; alreadyFossilized: boolean } | null> {
+): Promise<{ summary: DreamSummary; alreadyKept: boolean } | null> {
   if (!SEED_ID_PATTERN.test(id)) {
     return null;
   }
 
   const store = getStore(env);
 
-  const existingFossil = safeJsonParse<FossilRecord>(await store.get(`${KEY_FOSSIL_PREFIX}${id}`));
-  if (existingFossil) {
+  const existing = safeJsonParse<Record<string, unknown>>(
+    await store.get(`${KEY_DREAM_PREFIX}${id}`),
+  );
+  if (existing) {
     return {
-      alreadyFossilized: true,
-      summary: {
-        id: existingFossil.id,
-        incarnationNumber: existingFossil.incarnationNumber,
-        title: existingFossil.title,
-        archetype: existingFossil.archetype,
-        aesthetic: existingFossil.aesthetic,
-        palette: existingFossil.palette,
-        model: existingFossil.model,
-        fossilizedAt: existingFossil.fossilizedAt,
-      },
+      alreadyKept: true,
+      summary: normaliseSummary(existing),
     };
   }
 
@@ -136,43 +144,54 @@ export async function fossilizeById(
     return null;
   }
 
-  const summary: FossilSummary = {
+  const summary: DreamSummary = {
     id: ephemeral.id,
-    incarnationNumber: ephemeral.incarnationNumber,
+    dreamNumber: ephemeral.dreamNumber,
     title: ephemeral.title,
     archetype: ephemeral.seed.archetype,
     aesthetic: ephemeral.seed.aesthetic,
     palette: ephemeral.seed.palette,
     model: ephemeral.model,
-    fossilizedAt: new Date().toISOString(),
+    keptAt: new Date().toISOString(),
   };
 
-  const fossilRecord: FossilRecord = {
+  const record: DreamRecord = {
     ...summary,
     html: ephemeral.html,
     seed: ephemeral.seed,
     generationMs: ephemeral.generationMs,
   };
 
-  await store.put(`${KEY_FOSSIL_PREFIX}${id}`, JSON.stringify(fossilRecord));
+  await store.put(`${KEY_DREAM_PREFIX}${id}`, JSON.stringify(record));
 
-  const index = safeJsonParse<FossilSummary[]>(await store.get(KEY_MUSEUM_INDEX)) ?? [];
-  const filtered = index.filter((item) => item.id !== id);
-  const updated = [summary, ...filtered].slice(0, MAX_MUSEUM_INDEX);
-  await store.put(KEY_MUSEUM_INDEX, JSON.stringify(updated));
+  const rawIndex = safeJsonParse<Record<string, unknown>[]>(await store.get(KEY_ARCHIVE_INDEX)) ?? [];
+  const existingSummaries = rawIndex.map(normaliseSummary).filter((item) => item.id !== id);
+  const updated = [summary, ...existingSummaries].slice(0, MAX_ARCHIVE_INDEX);
+  await store.put(KEY_ARCHIVE_INDEX, JSON.stringify(updated));
 
-  return { summary, alreadyFossilized: false };
+  return { summary, alreadyKept: false };
 }
 
-export async function getFossil(env: Env, id: string): Promise<FossilRecord | null> {
+export async function getKeptDream(env: Env, id: string): Promise<DreamRecord | null> {
   if (!SEED_ID_PATTERN.test(id)) {
     return null;
   }
   const store = getStore(env);
-  return safeJsonParse<FossilRecord>(await store.get(`${KEY_FOSSIL_PREFIX}${id}`));
+  const raw = safeJsonParse<Record<string, unknown>>(await store.get(`${KEY_DREAM_PREFIX}${id}`));
+  if (!raw || typeof raw.html !== "string") {
+    return null;
+  }
+  const summary = normaliseSummary(raw);
+  return {
+    ...summary,
+    html: raw.html,
+    seed: raw.seed as DreamRecord["seed"],
+    generationMs: Number(raw.generationMs ?? 0),
+  };
 }
 
-export async function listMuseumFossils(env: Env): Promise<FossilSummary[]> {
+export async function listKeptDreams(env: Env): Promise<DreamSummary[]> {
   const store = getStore(env);
-  return safeJsonParse<FossilSummary[]>(await store.get(KEY_MUSEUM_INDEX)) ?? [];
+  const rawIndex = safeJsonParse<Record<string, unknown>[]>(await store.get(KEY_ARCHIVE_INDEX)) ?? [];
+  return rawIndex.map(normaliseSummary);
 }
