@@ -824,6 +824,12 @@ export function renderHostShell(): string {
         setTimeout(function () { URL.revokeObjectURL(link.href); }, 1000);
       });
 
+      window.addEventListener("message", function (event) {
+        if (event.source === stage.contentWindow && event.data === "ephemera:open-museum" && currentPayload && currentPayload.fallback) {
+          window.location.href = "/museum";
+        }
+      });
+
       document.addEventListener("keydown", function (event) {
         if (event.metaKey || event.ctrlKey || event.altKey) return;
         var key = event.key.toLowerCase();

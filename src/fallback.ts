@@ -10,8 +10,8 @@ function escapeHtml(value: string): string {
 }
 
 /**
- * Served gracefully in Moonlit Paper Theatre style when the free 10,000 neurons/day
- * Workers AI quota is exhausted or the model temporarily errors.
+ * Served gracefully in Moonlit Paper Theatre style when the free daily AI
+ * allowance is exhausted or generation temporarily fails.
  */
 export function renderFallbackPage(seed: PageSeed, reason: string): string {
   const safeReason = escapeHtml(reason);
@@ -27,8 +27,6 @@ export function renderFallbackPage(seed: PageSeed, reason: string): string {
   :root {
     --sky-top: #141928;
     --sky-bottom: #231f34;
-    --paper: #f6efe2;
-    --paper-ink: #241f2d;
     --ink: #f6efe2;
     --muted: #c2b9ce;
     --lantern: #e6ad5e;
@@ -47,7 +45,7 @@ export function renderFallbackPage(seed: PageSeed, reason: string): string {
     padding: 24px 20px 88px;
   }
   main {
-    width: min(640px, 100%);
+    width: min(620px, 100%);
     background: rgba(246, 239, 226, 0.07);
     border: 1px solid rgba(230, 173, 94, 0.42);
     border-radius: 16px;
@@ -100,44 +98,42 @@ export function renderFallbackPage(seed: PageSeed, reason: string): string {
     font-weight: 700;
     color: #fbf5e8;
   }
-  .toy {
+  .museum-cta {
     border-top: 1px solid rgba(246, 239, 226, 0.14);
     padding-top: 20px;
   }
-  .toy-title {
+  .cta-title {
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
     font-size: 11px;
     text-transform: uppercase;
     letter-spacing: 0.12em;
-    margin: 0 0 10px;
+    margin: 0 0 8px;
     color: var(--lantern);
   }
-  .oracle-box {
-    min-height: 78px;
-    display: flex;
+  .museum-btn {
+    display: inline-flex;
     align-items: center;
-    padding: 14px 16px;
-    border-radius: 10px;
-    background: rgba(246, 239, 226, 0.94);
-    color: var(--paper-ink);
-    font-size: 16.5px;
-    line-height: 1.5;
-    margin-bottom: 14px;
-  }
-  button {
+    gap: 8px;
     font-family: Georgia, "Palatino Linotype", serif;
-    font-size: 13px;
+    font-size: 13.5px;
     font-weight: 700;
     padding: 10px 18px;
     border-radius: 999px;
     border: 1px solid var(--lantern);
     background: var(--lantern);
     color: #191624;
+    text-decoration: none;
     cursor: pointer;
   }
-  button:hover { background: #efb96d; }
+  .museum-btn:hover { background: #efb96d; }
+  .status-note {
+    margin: 18px 0 0;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 10.5px;
+    color: var(--muted);
+  }
   footer {
-    margin-top: 22px;
+    margin-top: 20px;
     padding-top: 14px;
     border-top: 1px solid rgba(246, 239, 226, 0.14);
     font-size: 12px;
@@ -154,12 +150,6 @@ export function renderFallbackPage(seed: PageSeed, reason: string): string {
     text-underline-offset: 3px;
   }
   footer a:hover { color: var(--lantern); }
-  .status-note {
-    margin-top: 14px;
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    font-size: 10.5px;
-    color: var(--muted);
-  }
 </style>
 </head>
 <body>
@@ -173,10 +163,12 @@ export function renderFallbackPage(seed: PageSeed, reason: string): string {
       <span class="timer-label">Next Daily Reset (00:00 UTC)</span>
       <span class="timer-value" id="countdown">--:--:--</span>
     </div>
-    <section class="toy">
-      <p class="toy-title">Offline Pocket Muse</p>
-      <div class="oracle-box" id="muse">Click below to fold a tiny webpage daydream locally in your browser.</div>
-      <button type="button" id="roll-muse">Fold an Offline Idea</button>
+    <section class="museum-cta">
+      <p class="cta-title">Still Open 24/7</p>
+      <p>
+        While the generator is resting, you can still explore past webpages that visitors chose to save in the Museum.
+      </p>
+      <a class="museum-btn" id="open-museum" href="/museum">Browse the Museum &rarr;</a>
     </section>
     <p class="status-note">Status: ${safeReason}</p>
     <footer>
@@ -198,27 +190,13 @@ export function renderFallbackPage(seed: PageSeed, reason: string): string {
       updateCountdown();
       setInterval(updateCountdown, 1000);
 
-      var styles = ["Swiss grid", "1997 GeoCities", "Blueprint schematic", "Art Deco playbill", "Risograph zine", "Moonlit woodblock"];
-      var topics = [
-        "a museum of forgotten hotel keycards",
-        "a departure board for midnight ferries crossing a sea of clouds",
-        "a weather report for a floating Victorian teapot",
-        "a secret society of polite raccoons",
-        "an interactive synthesiser tuned to rain on tin roofs",
-        "a 2094 classifieds board for secondhand time machines"
-      ];
-      var twists = [
-        "with a button that flips gravity",
-        "with an absurdly formal certification stamper",
-        "with live barometric telemetry",
-        "with a 3-card daily oblique oracle",
-        "with a playable clicker for collecting rare clouds"
-      ];
-      function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
-      document.getElementById("roll-muse").addEventListener("click", function () {
-        document.getElementById("muse").textContent =
-          "Imagine a " + pick(styles) + " webpage for " + pick(topics) + ", " + pick(twists) + ".";
-      });
+      var btn = document.getElementById("open-museum");
+      if (window.parent && window.parent !== window) {
+        btn.addEventListener("click", function (ev) {
+          ev.preventDefault();
+          window.parent.postMessage("ephemera:open-museum", "*");
+        });
+      }
     })();
   </script>
 </body>
