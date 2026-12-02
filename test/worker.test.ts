@@ -373,3 +373,50 @@ test("Dream Archive and health endpoints never call AI", async () => {
   assert.equal(healthRes.status, 200);
   assert.equal(aiCalls, 0);
 });
+
+test("SEO, Open Graph tags, sitemap, and crawler protection on AI endpoints work cleanly", async () => {
+  const kv = createMockKv();
+  let aiCalls = 0;
+  const env: Env = {
+    EPHEMERA_KV: kv,
+    AI: {
+      async run() {
+        aiCalls += 1;
+        return { response: SAMPLE_VALID_HTML };
+      },
+    },
+  };
+
+  const robotsRes = await worker.fetch(new Request("https://ephemera.streefland.co.uk/robots.txt"), env);
+  assert.equal(robotsRes.status, 200);
+  const robots = await robotsRes.text();
+  assert.ok(robots.includes("Allow: /"));
+  assert.ok(robots.includes("Disallow: /api/"));
+  assert.ok(robots.includes("Disallow: /raw"));
+  assert.ok(robots.includes("Sitemap: https://ephemera.streefland.co.uk/sitemap.xml"));
+
+  const sitemapRes = await worker.fetch(new Request("https://ephemera.streefland.co.uk/sitemap.xml"), env);
+  assert.equal(sitemapRes.status, 200);
+  const sitemap = await sitemapRes.text();
+  assert.ok(sitemap.includes("https://ephemera.streefland.co.uk/"));
+  assert.ok(sitemap.includes("https://ephemera.streefland.co.uk/dreams"));
+
+  const homeRes = await worker.fetch(new Request("https://ephemera.streefland.co.uk/"), env);
+  const homeHtml = await homeRes.text();
+  assert.ok(homeHtml.includes('property="og:image" content="https://ephemera.streefland.co.uk/og.png"'));
+  assert.ok(homeHtml.includes('name="twitter:card" content="summary_large_image"'));
+
+  const dreamsRes = await worker.fetch(new Request("https://ephemera.streefland.co.uk/dreams"), env);
+  assert.equal(dreamsRes.headers.get("x-robots-tag"), null);
+  assert.ok((await dreamsRes.text()).includes('property="og:title" content="The Dream Archive | Ephemera"'));
+
+  // Even if Googlebot executes JS and hits /api/stream, it is blocked at 0 AI cost
+  const botRes = await worker.fetch(
+    new Request("https://ephemera.streefland.co.uk/api/stream", {
+      headers: { "User-Agent": "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)" },
+    }),
+    env,
+  );
+  assert.equal(botRes.status, 403);
+  assert.equal(aiCalls, 0);
+});

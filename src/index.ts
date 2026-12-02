@@ -99,6 +99,14 @@ function isPrefetchRequest(request: Request): boolean {
   return purpose.includes("prefetch") || secPurpose.includes("prefetch");
 }
 
+const CRAWLER_UA_PATTERN =
+  /googlebot|bingbot|duckduckbot|baiduspider|yandexbot|slurp|applebot|semrushbot|ahrefsbot|mj12bot|bytespider|gptbot|claudebot|ccbot|facebookexternalhit|twitterbot|slackbot|discordbot|linkedinbot|whatsapp/i;
+
+function isCrawlerUserAgent(request: Request): boolean {
+  const ua = request.headers.get("user-agent") ?? "";
+  return CRAWLER_UA_PATTERN.test(ua);
+}
+
 function isQuotaError(message: string): boolean {
   return /quota|neuron|limit|429|rate.?limit|daily/i.test(message);
 }
@@ -409,13 +417,34 @@ export default {
       return new Response("Method Not Allowed", { status: 405 });
     }
 
-    // Block crawlers so search bots don't drain the daily free AI allowance.
+    // Allow search engines to index / and /dreams (0 AI neurons), while blocking /api/ and /raw.
     if (pathname === "/robots.txt") {
-      return new Response("User-agent: *\nDisallow: /\n", {
+      return new Response(
+        [
+          "User-agent: *",
+          "Allow: /",
+          "Disallow: /api/",
+          "Disallow: /raw",
+          `Sitemap: ${url.origin}/sitemap.xml`,
+          "",
+        ].join("\n"),
+        {
+          headers: {
+            ...BASE_SECURITY_HEADERS,
+            "Content-Type": "text/plain; charset=utf-8",
+            "Cache-Control": "public, max-age=86400",
+          },
+        },
+      );
+    }
+
+    if (pathname === "/sitemap.xml") {
+      const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  <url><loc>${url.origin}/</loc></url>\n  <url><loc>${url.origin}/dreams</loc></url>\n</urlset>\n`;
+      return new Response(xml, {
         headers: {
           ...BASE_SECURITY_HEADERS,
-          "Content-Type": "text/plain; charset=utf-8",
-          "Cache-Control": "public, max-age=86400",
+          "Content-Type": "application/xml; charset=utf-8",
+          "Cache-Control": "public, max-age=3600",
         },
       });
     }
@@ -469,7 +498,6 @@ export default {
         headers: {
           ...BASE_SECURITY_HEADERS,
           "Content-Security-Policy": SHELL_CSP,
-          "X-Robots-Tag": "noindex, nofollow",
           "Content-Type": "text/html; charset=utf-8",
           "Cache-Control": "no-store",
         },
@@ -510,13 +538,22 @@ export default {
       });
     }
 
-    // Rate-limit generation endpoints
+    // Block crawlers and rate-limit generation endpoints so bots never burn free AI allowance
     if (
       pathname === "/api/stream" ||
       pathname === "/api/generate" ||
       pathname === "/raw" ||
       searchParams.get("raw") === "1"
     ) {
+      if (isCrawlerUserAgent(request)) {
+        return Response.json(
+          { error: "Automated crawlers are not permitted on generation endpoints" },
+          {
+            status: 403,
+            headers: { ...BASE_SECURITY_HEADERS, "X-Robots-Tag": "noindex, nofollow" },
+          },
+        );
+      }
       if (!checkRateLimit(request, "generate", MAX_GENERATE_PER_MIN)) {
         return Response.json(
           { error: "Rate limit exceeded; please wait a moment before dreaming up another page" },

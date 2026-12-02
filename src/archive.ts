@@ -70,6 +70,21 @@ export function renderArchivePage(dreams: DreamSummary[], stats: GlobalStats): s
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>The Dream Archive | Ephemera</title>
+<meta name="description" content="Explore rare, one-off AI-generated webpages that visitors chose to archive on Ephemera before they vanished forever.">
+<meta name="theme-color" content="#141928">
+<link rel="canonical" href="https://ephemera.streefland.co.uk/dreams">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Ephemera">
+<meta property="og:title" content="The Dream Archive | Ephemera">
+<meta property="og:description" content="Explore rare, one-off AI-generated webpages that visitors chose to archive on Ephemera before they vanished forever.">
+<meta property="og:url" content="https://ephemera.streefland.co.uk/dreams">
+<meta property="og:image" content="https://ephemera.streefland.co.uk/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="The Dream Archive | Ephemera">
+<meta name="twitter:description" content="Explore rare, one-off AI-generated webpages that visitors chose to archive on Ephemera before they vanished forever.">
+<meta name="twitter:image" content="https://ephemera.streefland.co.uk/og.png">
 <style>
   :root {
     --sky-top: #141928;
@@ -360,6 +375,8 @@ export function renderArchivePage(dreams: DreamSummary[], stats: GlobalStats): s
  */
 export function renderDreamViewerPage(dream: DreamRecord): string {
   const safeTitle = escapeHtml(dream.title);
+  const safeDesc = escapeHtml(`Archived Dream #${dream.dreamNumber} on Ephemera: ${dream.archetype}`);
+  const dreamUrl = `https://ephemera.streefland.co.uk/dreams/${encodeURIComponent(dream.id)}`;
   const srcdocAttr = escapeHtml(dream.html);
 
   return `<!DOCTYPE html>
@@ -368,6 +385,20 @@ export function renderDreamViewerPage(dream: DreamRecord): string {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${safeTitle} | Ephemera Dream #${dream.dreamNumber}</title>
+<meta name="description" content="${safeDesc}">
+<meta name="theme-color" content="#141928">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Ephemera">
+<meta property="og:title" content="${safeTitle} | Ephemera Dream #${dream.dreamNumber}">
+<meta property="og:description" content="${safeDesc}">
+<meta property="og:url" content="${dreamUrl}">
+<meta property="og:image" content="https://ephemera.streefland.co.uk/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="${safeTitle} | Ephemera Dream #${dream.dreamNumber}">
+<meta name="twitter:description" content="${safeDesc}">
+<meta name="twitter:image" content="https://ephemera.streefland.co.uk/og.png">
 <style>
   * { box-sizing: border-box; }
   html, body {

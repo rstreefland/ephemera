@@ -10,6 +10,22 @@ export function renderHostShell(): string {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ephemera: Every Visit Is a New Webpage</title>
+<meta name="description" content="Every visit asks an LLM to code an original, self-contained webpage on the fly. When you dream up another it is lost forever, unless you archive it.">
+<meta name="theme-color" content="#141928">
+<link rel="canonical" href="https://ephemera.streefland.co.uk/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Ephemera">
+<meta property="og:title" content="Ephemera: Every Visit Is a New Webpage">
+<meta property="og:description" content="Every visit asks an LLM to code an original, self-contained webpage on the fly. When you dream up another it is lost forever, unless you archive it.">
+<meta property="og:url" content="https://ephemera.streefland.co.uk/">
+<meta property="og:image" content="https://ephemera.streefland.co.uk/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Ephemera: Every visit dreams up a brand-new webpage.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Ephemera: Every Visit Is a New Webpage">
+<meta name="twitter:description" content="Every visit asks an LLM to code an original, self-contained webpage on the fly. When you dream up another it is lost forever, unless you archive it.">
+<meta name="twitter:image" content="https://ephemera.streefland.co.uk/og.png">
 <style>
   :root {
     --sky-top: #141928;
