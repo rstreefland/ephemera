@@ -13,7 +13,7 @@ Ephemera is an experiment with two goals:
 1. **Exploring the future of on-demand UI:** What might the web feel like when interfaces are no longer static templates fetched from a server, but living artefacts dreamed up, coded, and streamed on demand for a single moment?
 2. **Stretching free-tier open models:** Can a fast, free-tier model like **Google Gemma 4 26B-A4B** running on Cloudflare Workers AI's daily free allowance (10,000 Neurons/day, $0/month) consistently produce surprising, witty, self-contained HTML/CSS/SVG/JS experiences without falling into generic "AI slop" templates?
 
-This project was built using **Gemini 4 Neon** (with creative entropy brainstorming contributions from **Luna High** and **Hydrogen Low**).
+This project was built using **Gemini 4 Neon**.
 
 ---
 
@@ -51,7 +51,7 @@ Cloudflare Worker (src/index.ts)
 ```
 
 ### Preventing LLM Mode Collapse
-If you ask an LLM to *"make a random website"*, it quickly collapses into the same handful of clichés. Ephemera avoids this before inference even begins by rolling an orthogonal creative brief across **9 massive curated arrays** (**2,351 unique entries** expanded >11x across three model imaginations: 362 formats, 543 subjects, 279 worlds, 313 aesthetics, 181 layouts, 230 interactive twists, 115 typography pairings, 164 voices, and 164 signature details = **2.2 sextillion** static briefs) plus **procedurally generated 3-colour HSL palettes** and a per-isolate **anti-repeat shuffle deck** (last 40 picks excluded).
+If you ask an LLM to *"make a random website"*, it quickly collapses into the same handful of clichés. Ephemera avoids this before inference even begins by rolling an orthogonal creative brief across **9 massive curated arrays** (**2,351 unique entries**: 362 formats, 543 subjects, 279 worlds, 313 aesthetics, 181 layouts, 230 interactive twists, 115 typography pairings, 164 voices, and 164 signature details = **2.2 sextillion** static briefs) plus **procedurally generated 3-colour HSL palettes** and a per-isolate **anti-repeat shuffle deck** (last 40 picks excluded).
 
 ### Security & Free-Tier Protections
 - **Zero prompt-injection surface:** No user-supplied text ever reaches the LLM prompt.
