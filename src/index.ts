@@ -109,12 +109,12 @@ function isQuotaError(message: string): boolean {
  */
 function toSafePublicError(rawMessage: string): string {
   if (isQuotaError(rawMessage)) {
-    return "Daily free-tier neuron allowance reached (resets at 00:00 UTC)";
+    return "Daily free AI allowance reached (resets at 00:00 UTC)";
   }
   if (/binding/i.test(rawMessage)) {
-    return "Workers AI binding is not configured";
+    return "AI generator is not configured";
   }
-  return "Workers AI is temporarily unavailable";
+  return "AI generator is temporarily unavailable";
 }
 
 /**
@@ -230,7 +230,7 @@ export async function generateDynamicPage(env: Env): Promise<GeneratedPagePayloa
     );
   }
 
-  let safeReason = "Workers AI is temporarily unavailable";
+  let safeReason = "AI generator is temporarily unavailable";
   try {
     const options = buildAiOptions(seed, maxTokens, false);
     const result = await env.AI.run(model, options);
@@ -297,7 +297,7 @@ function handleStreamGeneration(env: Env): Response {
           return;
         }
 
-        let safeReason = "Workers AI is temporarily unavailable";
+        let safeReason = "AI generator is temporarily unavailable";
         try {
           const options = buildAiOptions(seed, maxTokens, true);
           const result = await env.AI.run(model, options);

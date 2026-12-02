@@ -138,35 +138,50 @@ export function renderFallbackPage(seed: PageSeed, reason: string): string {
   button:hover { background: #efb96d; }
   footer {
     margin-top: 22px;
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    font-size: 11px;
+    padding-top: 14px;
+    border-top: 1px solid rgba(246, 239, 226, 0.14);
+    font-size: 12px;
     color: var(--muted);
     display: flex;
     justify-content: space-between;
-    gap: 10px;
+    gap: 10px 16px;
     flex-wrap: wrap;
+  }
+  footer a {
+    color: #e9dfcd;
+    text-decoration: underline;
+    text-decoration-color: rgba(230, 173, 94, 0.5);
+    text-underline-offset: 3px;
+  }
+  footer a:hover { color: var(--lantern); }
+  .status-note {
+    margin-top: 14px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 10.5px;
+    color: var(--muted);
   }
 </style>
 </head>
 <body>
   <main>
-    <p class="kicker">Moonlit Paper Theatre &middot; Seed ${safeSeedId}</p>
+    <p class="kicker">Ephemera &middot; Seed ${safeSeedId}</p>
     <h1>The paper lantern is resting until midnight UTC.</h1>
     <p>
-      Ephemera runs entirely on Cloudflare Workers AI&rsquo;s free daily allowance (10,000 Neurons/day). Today&rsquo;s lantern oil has run low or hit a brief pause, and the theatre reopens automatically at 00:00 UTC.
+      Ephemera runs on a free daily AI allowance. Today&rsquo;s lantern oil has run low or hit a brief pause, and the theatre reopens automatically at 00:00 UTC.
     </p>
     <div class="timer">
-      <span class="timer-label">Next Free Neuron Reset (00:00 UTC)</span>
+      <span class="timer-label">Next Daily Reset (00:00 UTC)</span>
       <span class="timer-value" id="countdown">--:--:--</span>
     </div>
     <section class="toy">
-      <p class="toy-title">Offline Pocket Muse (Zero Neurons Used)</p>
+      <p class="toy-title">Offline Pocket Muse</p>
       <div class="oracle-box" id="muse">Click below to fold a tiny webpage daydream locally in your browser.</div>
       <button type="button" id="roll-muse">Fold an Offline Idea</button>
     </section>
+    <p class="status-note">Status: ${safeReason}</p>
     <footer>
-      <span>Status: ${safeReason}</span>
-      <span>100% Free Tier Protected</span>
+      <span>Created by <a href="https://rhys.streefland.co.uk" target="_blank" rel="noopener noreferrer">Rhys Streefland</a></span>
+      <a href="https://github.com/rstreefland/ephemera" target="_blank" rel="noopener noreferrer">View the source on GitHub</a>
     </footer>
   </main>
   <script>

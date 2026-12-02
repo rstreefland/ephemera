@@ -285,6 +285,25 @@ export function renderMuseumPage(fossils: FossilSummary[], stats: GlobalStats): 
   }
   .empty h2 { margin: 0; font-weight: 500; color: #fbf5e8; }
   .empty p { color: var(--muted); max-width: 460px; margin: 10px auto 22px; line-height: 1.6; }
+  .site-footer {
+    margin-top: 44px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 18px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .site-footer a {
+    color: #e9dfcd;
+    text-decoration: underline;
+    text-decoration-color: rgba(230, 173, 94, 0.5);
+    text-underline-offset: 3px;
+  }
+  .site-footer a:hover { color: var(--lantern); }
 </style>
 </head>
 <body>
@@ -295,7 +314,7 @@ export function renderMuseumPage(fossils: FossilSummary[], stats: GlobalStats): 
   <div class="wrap">
     <header>
       <div>
-        <p class="kicker">Ephemera &middot; Moonlit Paper Archive</p>
+        <p class="kicker">Ephemera</p>
         <h1>The Fossil Museum</h1>
         <p class="subtitle">
           Every visit asks an LLM to code an original, self-contained webpage on the fly, then lets it vanish forever. This archive holds the rare incarnations visitors chose to fossilise so anyone can open or download them later.
@@ -313,7 +332,7 @@ export function renderMuseumPage(fossils: FossilSummary[], stats: GlobalStats): 
       <div class="stat-card">
         <div class="stat-label">Kept Scrolls</div>
         <div class="stat-value">${stats.totalFossilized}</div>
-        <div class="stat-note">${stats.kvEnabled ? "Preserved in Cloudflare KV" : "Local in-memory dev store"}</div>
+        <div class="stat-note">${stats.kvEnabled ? "Saved permanently in the archive" : "Temporary dev archive"}</div>
       </div>
       <div class="stat-card">
         <div class="stat-label">Possible Worlds</div>
@@ -323,6 +342,11 @@ export function renderMuseumPage(fossils: FossilSummary[], stats: GlobalStats): 
     </section>
 
     ${cardsHtml}
+
+    <footer class="site-footer">
+      <span>Created by <a href="https://rhys.streefland.co.uk" target="_blank" rel="noopener noreferrer">Rhys Streefland</a></span>
+      <a href="https://github.com/rstreefland/ephemera" target="_blank" rel="noopener noreferrer">View the source on GitHub</a>
+    </footer>
   </div>
 </body>
 </html>`;

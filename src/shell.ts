@@ -264,6 +264,26 @@ export function renderHostShell(): string {
   .tok-prop { color: #91c6e8; }
   .tok-num { color: #f2a08c; }
 
+  .ctor-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 16px;
+    padding-top: 4px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .ctor-footer a {
+    color: #e9dfcd;
+    text-decoration: underline;
+    text-decoration-color: rgba(230, 173, 94, 0.5);
+    text-underline-offset: 3px;
+  }
+  .ctor-footer a:hover {
+    color: var(--lantern);
+  }
+
   /* Floating Moonlit HUD */
   .hud {
     position: fixed;
@@ -489,10 +509,15 @@ export function renderHostShell(): string {
         <div class="terminal-bar">
           <span class="term-dots" aria-hidden="true"><span></span><span></span><span></span></span>
           <span id="code-filename">live-stream.html</span>
-          <span id="code-model">Gemma 4 &middot; Cloudflare Workers AI</span>
+          <span id="code-model">Gemma 4</span>
         </div>
         <pre id="live-code">Warming the lantern and connecting to the live stream...</pre>
       </div>
+
+      <footer class="ctor-footer">
+        <span>Created by <a href="https://rhys.streefland.co.uk" target="_blank" rel="noopener noreferrer">Rhys Streefland</a></span>
+        <a href="https://github.com/rstreefland/ephemera" target="_blank" rel="noopener noreferrer">View the source on GitHub</a>
+      </footer>
     </div>
   </section>
 
