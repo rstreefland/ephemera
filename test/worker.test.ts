@@ -68,16 +68,16 @@ test.beforeEach(() => {
 });
 
 test("rollPageSeed avoids consecutive repeats and generates procedural hex palettes", () => {
-  assert.ok(countStaticCombinations() > 1_000_000_000, "expected billions of static combinations");
+  assert.ok(countStaticCombinations() > 1e21, "expected over a sextillion static combinations");
 
-  const rolls = Array.from({ length: 12 }, () => rollPageSeed());
+  const rolls = Array.from({ length: 40 }, () => rollPageSeed());
   const uniqueArchetypes = new Set(rolls.map((r) => r.archetype));
   const uniqueAesthetics = new Set(rolls.map((r) => r.aesthetic));
   const uniquePalettes = new Set(rolls.map((r) => r.palette));
 
-  assert.equal(uniqueArchetypes.size, 12);
-  assert.equal(uniqueAesthetics.size, 12);
-  assert.ok(uniquePalettes.size >= 10);
+  assert.equal(uniqueArchetypes.size, 40);
+  assert.equal(uniqueAesthetics.size, 40);
+  assert.ok(uniquePalettes.size >= 35);
 
   const palette = generateProceduralPalette();
   const hexes = palette.match(/#[0-9a-f]{6}/gi) ?? [];

@@ -18,10 +18,12 @@ function formatDate(iso: string): string {
   }
 }
 
-function formatBillions(count: number): string {
-  if (count >= 1_000_000_000) {
-    return (count / 1_000_000_000).toFixed(1) + "B+";
-  }
+function formatCombinations(count: number): string {
+  if (count >= 1e21) return (count / 1e21).toFixed(1) + " sextillion";
+  if (count >= 1e18) return (count / 1e18).toFixed(1) + " quintillion";
+  if (count >= 1e15) return (count / 1e15).toFixed(1) + " quadrillion";
+  if (count >= 1e12) return (count / 1e12).toFixed(1) + " trillion";
+  if (count >= 1e9) return (count / 1e9).toFixed(1) + "B+";
   return count.toLocaleString();
 }
 
@@ -29,7 +31,7 @@ function formatBillions(count: number): string {
  * Renders The Dream Archive (`/dreams`) in Moonlit Paper Theatre style.
  */
 export function renderArchivePage(dreams: DreamSummary[], stats: GlobalStats): string {
-  const comboDisplay = formatBillions(countStaticCombinations());
+  const comboDisplay = formatCombinations(countStaticCombinations());
 
   const cardsHtml =
     dreams.length === 0

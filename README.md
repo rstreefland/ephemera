@@ -1,27 +1,89 @@
 # Ephemera
 
-A side project styled as a **Moonlit Paper Theatre**, where every visit dreams up and streams a completely different, self-contained interactive webpage on the fly using **Google Gemma 4 26B-A4B**.
+Every visit to **Ephemera** asks an LLM to design and code a completely original, self-contained webpage on the fly. Tokens stream live into a dark syntax-highlighted terminal before cross-fading into the finished interactive webpage. Once you dream up another, the previous page vanishes forever, unless you choose to save it to the **Dream archive**.
 
-## Features
+Live at [ephemera.streefland.co.uk](https://ephemera.streefland.co.uk/) · [Dream archive](https://ephemera.streefland.co.uk/dreams)
 
-- **Free-Tier Architecture ($0/month):** Runs on a serverless Worker with a free daily AI allowance and KV archive storage.
-- **High-Entropy Combinatorial Director (`src/entropy.ts`):** Collides **32 page formats × 48 strange subjects × 24 worlds** (36,864 concepts) with **28 aesthetics**, **16 layouts**, **20 interactive twists**, **10 typography styles**, **14 voices**, **14 signature details**, **anti-repeat shuffle decks**, and **procedurally generated HSL colour palettes** at zero extra AI cost.
-- **Live Streaming Construction Mode (`/api/stream`):** Tokens stream live into a dark syntax-highlighted terminal before cross-fading smoothly into the rendered sandboxed webpage.
-- **The Dream Archive (`/dreams` & `/dreams/<id>`):** Click **Keep** to permanently save any dream in the archive, open it anytime, or download its standalone `.html`.
+---
 
-## Built-In Security Controls
+## Motivation
 
-- **Zero Prompt Injection Surface:** No user-supplied text ever enters any LLM prompt.
-- **Server-Side Archiving Only:** `POST /api/keep` accepts only `{ id }` and promotes the server-stored HTML from `ephemeral:<id>` (never accepting arbitrary client HTML), with same-origin CSRF checks and idempotent writes.
-- **Defence-in-Depth Sandboxing:** Every generated HTML document has `<meta http-equiv>`, `<base>`, `<iframe>`, `<object>`, and `<embed>` stripped, gets a strict embedded `<meta http-equiv="Content-Security-Policy">` (`default-src 'none'; connect-src 'none'; form-action 'none';`), and renders inside `<iframe sandbox="allow-scripts" allow="" referrerpolicy="no-referrer">`.
-- **Per-IP Rate Limiting & Bot Guards:** `/robots.txt` blocks crawlers; `/favicon.ico`, `HEAD`, and prefetch requests never touch AI; `/dreams` and `/health` do pure archive reads with zero AI calls.
+Ephemera is an experiment with two goals:
 
-## Commands
+1. **Exploring the future of on-demand UI:** What might the web feel like when interfaces are no longer static templates fetched from a server, but living artefacts dreamed up, coded, and streamed on demand for a single moment?
+2. **Stretching free-tier open models:** Can a fast, free-tier model like **Google Gemma 4 26B-A4B** running on Cloudflare Workers AI's daily free allowance (10,000 Neurons/day, $0/month) consistently produce surprising, witty, self-contained HTML/CSS/SVG/JS experiences without falling into generic "AI slop" templates?
+
+This project was built using **Gemini 4 Neon** (with creative entropy brainstorming contributions from **Luna High** and **Hydrogen Low**).
+
+---
+
+## How It Works (Architecture)
+
+```text
+Visitor opens /
+   │
+   ▼
+Instant Host Shell (src/shell.ts) ──► Zero AI calls, paints in <30ms
+   │
+   │  EventSource GET /api/stream
+   ▼
+Cloudflare Worker (src/index.ts)
+   ├── 1. Entropy Engine (src/entropy.ts)
+   │      Collides Format × Subject × World × Aesthetic × Layout ×
+   │      Interactive Twist × Typography × Voice × Signature Detail
+   │      + procedural HSL colour palette + anti-repeat shuffle deck
+   │      (Zero AI neurons, zero user input)
+   │
+   ├── 2. Workers AI Stream (src/prompt.ts + src/stream.ts)
+   │      Streams raw HTML5/CSS/SVG/JS from @cf/google/gemma-4-26b-a4b-it
+   │      with thinking disabled (enable_thinking: false)
+   │      Emits SSE: event: meta → event: chunk → event: complete
+   │
+   ├── 3. HTML Hardening (src/html.ts)
+   │      Strips markdown fences, <think>, <meta http-equiv>, <base>,
+   │      <iframe>, <object>, <embed> and embeds a strict CSP <meta> tag
+   │
+   └── 4. Cloudflare KV (src/storage.ts)
+          • Increments global dream counter (meta:incarnation_count)
+          • Caches generated HTML temporarily for 1h (ephemeral:<id>)
+          • POST /api/keep promotes server-stored HTML by ID only
+            into permanent archive keys read by GET /dreams & /dreams/<id>
+```
+
+### Preventing LLM Mode Collapse
+If you ask an LLM to *"make a random website"*, it quickly collapses into the same handful of clichés. Ephemera avoids this before inference even begins by rolling an orthogonal creative brief across **9 massive curated arrays** (**2,351 unique entries** expanded >11x across three model imaginations: 362 formats, 543 subjects, 279 worlds, 313 aesthetics, 181 layouts, 230 interactive twists, 115 typography pairings, 164 voices, and 164 signature details = **2.2 sextillion** static briefs) plus **procedurally generated 3-colour HSL palettes** and a per-isolate **anti-repeat shuffle deck** (last 40 picks excluded).
+
+### Security & Free-Tier Protections
+- **Zero prompt-injection surface:** No user-supplied text ever reaches the LLM prompt.
+- **Server-side archiving only:** `POST /api/keep` accepts only `{ id }` and promotes the server-stored HTML from `ephemeral:<id>` (never accepting arbitrary client HTML), enforced with same-origin CSRF checks and idempotent writes.
+- **Defence-in-depth sandboxing:** Generated pages render inside `<iframe sandbox="allow-scripts" allow="" referrerpolicy="no-referrer">` with an embedded strict CSP (`default-src 'none'; connect-src 'none'; form-action 'none';`) so generated code cannot make external requests, submit forms, or escape the frame.
+- **Quota & bot guards:** `/robots.txt` blocks crawlers; `/favicon.ico`, `HEAD`, `/health`, `/dreams`, and prefetch requests never call AI; per-IP rate limiting caps burst traffic; and if the daily 10,000-Neuron allowance runs out, visitors see a moonlit resting page with a live countdown to `00:00 UTC` and a link to browse the Dream archive.
+
+---
+
+## Project Structure
+
+| File | Role |
+| :--- | :--- |
+| `src/index.ts` | Cloudflare Worker router, SSE streaming, rate limiting, and security headers |
+| `src/entropy.ts` | Combinatorial creative director, anti-repeat shuffle decks, and procedural HSL palette generator |
+| `src/prompt.ts` | System & user prompts tuned for concise, self-contained UK English HTML5/CSS/SVG/JS |
+| `src/stream.ts` | Workers AI SSE stream consumer and event formatter |
+| `src/html.ts` | Output extractor, dangerous-tag stripper, and embedded CSP hardener |
+| `src/shell.ts` | Instant dark-terminal streaming shell, sandboxed iframe stage, and floating HUD |
+| `src/archive.ts` | The Dream Archive (`/dreams`) and single-dream viewer (`/dreams/<id>`) |
+| `src/fallback.ts` | Graceful quota-exhausted resting screen with `00:00 UTC` countdown |
+| `src/storage.ts` | Cloudflare KV persistence with automatic in-memory fallback for local development |
+| `test/worker.test.ts` | Unit and security test suite run via Node's built-in test runner |
+
+---
+
+## Local Development & Deployment
 
 ```bash
 npm install
 npm run typecheck
 npm test
-npm run dev
-npm run deploy
+npm run dev      # Run locally against remote Workers AI
+npm run deploy   # Deploy to Cloudflare Workers
 ```
